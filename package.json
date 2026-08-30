@@ -1,0 +1,29 @@
+{
+  "name": "i-need-blender-for-mobile-",
+  "version": "1.0.0",
+  "description": "A touch-friendly, single-page 3D character rigging tool that runs in any mobile browser — no app install, no build step. Not a Blender port; it's a focused rigging tool covering the parts of Blender's workflow that matter most on a phone: a full humanoid skeleton (spine, arms, legs, and real per-finger bones) with visible Blender-style bone gizmos, clothing and hair as separate layers bound to the same rig, model import, a keyframe animation timeline, and `.glb` export straight into Blender.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "sync-www": "rm -rf www && mkdir -p www && cp -r index.html css js www/",
+    "android:sync": "npm run sync-www && npx cap sync android",
+    "android:build": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "android:open": "npm run android:sync && npx cap open android"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thanoxxinfnity/I-need-blender-for-mobile-.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/thanoxxinfnity/I-need-blender-for-mobile-/issues"
+  },
+  "homepage": "https://github.com/thanoxxinfnity/I-need-blender-for-mobile-#readme",
+  "dependencies": {
+    "@capacitor/android": "^8.5.0",
+    "@capacitor/cli": "^8.5.0",
+    "@capacitor/core": "^8.5.0"
+  }
+}

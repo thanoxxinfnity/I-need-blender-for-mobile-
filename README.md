@@ -1,14 +1,15 @@
 # Mobile Rig
 
-A touch-friendly, single-page 3D character rigging tool that runs in any
-mobile browser — no app install, no build step. Not a Blender port; it's a
-focused rigging tool covering the parts of Blender's workflow that matter
-most on a phone: a full humanoid skeleton (spine, arms, legs, and real
-per-finger bones) with visible Blender-style bone gizmos, clothing and hair
-as separate layers bound to the same rig, model import, a keyframe
+A touch-friendly 3D character rigging tool for mobile — as a website, and
+as an installable Android app. Not a Blender port; it's a focused rigging
+tool covering the parts of Blender's workflow that matter most on a phone:
+a full humanoid skeleton (spine, arms, legs, real per-finger bones) with
+visible Blender-style bone gizmos, clothing and hair bound to the same rig
+with actual spring physics (garments sway and settle, hair swings with the
+head), importing and auto-rigging your own character mesh, a keyframe
 animation timeline, and `.glb` export straight into Blender.
 
-## Run it
+## Run it as a website
 
 Any static file server works, e.g.:
 
@@ -20,16 +21,43 @@ Then open `http://localhost:8080` (or your machine's LAN IP) on your phone.
 Everything (Three.js included) is vendored under `js/vendor/`, so it also
 works fully offline once loaded.
 
+## Build it as an Android app
+
+The `android/` folder is a [Capacitor](https://capacitorjs.com) project
+that wraps the same web app in a native WebView shell. To build the APK
+yourself:
+
+```bash
+npm install                 # installs @capacitor/* (already in package.json)
+npm run android:build       # copies the web app into www/, syncs, builds
+```
+
+Requirements: Node.js, a JDK (17+), and the Android SDK (`ANDROID_HOME` set,
+with `platform-tools`, `platforms;android-36`, and `build-tools;35.0.0`
+installed via `sdkmanager`). The resulting debug APK lands at
+`android/app/build/outputs/apk/debug/app-debug.apk` — sideload it on any
+Android 7.0+ (API 24+) device with "install unknown apps" allowed for
+whatever app you copy it over with.
+
+This is a **debug-signed** APK, fine for installing on your own device or
+sharing with testers. Publishing to the Play Store would additionally need
+a release keystore and signing config (`android/app/build.gradle`), and a
+custom app icon/splash screen — Capacitor's defaults are used as-is here.
+
 ## What's rigged
 
-51 bones: hips → spine → chest → neck → head, shoulders → upper arm →
-forearm → hand, and a full set of finger bones per hand — thumb (3), index
-(3), middle (3), ring (3), pinky (3) — plus hips → upper leg → lower leg →
-foot → toe on each side. The mesh is bound to the skeleton with
+51 posable bones: hips → spine → chest → neck → head, shoulders → upper
+arm → forearm → hand, and a full set of finger bones per hand — thumb (3),
+index (3), middle (3), ring (3), pinky (3) — plus hips → upper leg → lower
+leg → foot → toe on each side. The mesh is bound to the skeleton with
 distance-blended skin weights at each joint, so elbows, knees, and knuckles
 bend smoothly instead of splitting apart. Toggle **Bones** at the top to see
 the skeleton itself as amber diamond bone gizmos (Blender's x-ray bone
 style) drawn through the skin, plus a joint dot at every bone you can tap.
+
+A few extra bones (shirt hems, pants cuffs) exist purely for cloth physics
+— see below — and are hidden from the posable bone list since they aren't
+meant to be hand-animated.
 
 ## Using it
 
@@ -43,16 +71,25 @@ style) drawn through the skin, plus a joint dot at every bone you can tap.
 - **Layers tab**:
   - *Clothing*: add a Shirt, Pants, Shoes, or Hat with one tap. Each is its
     own mesh bound to the same skeleton as the body, so it bends with the
-    pose — not a static overlay.
+    pose. Shirt hems and pants cuffs are further attached to dedicated
+    physics bones — a damped pendulum spring that reacts to body motion and
+    settles back, so the loose parts of a garment actually swing instead of
+    rigidly tracking the skeleton.
   - *Hair*: pick a style (short/long/ponytail), tune length, strand density
-    and color, and it's parented to the head bone.
+    and color. Every strand is its own small pendulum-spring anchored to
+    the scalp, so hair swings when the head moves and settles afterward —
+    not a static, rigidly-attached mesh.
   - *Import*: bring in your own model — `.glb`, `.gltf`, `.obj`, or `.stl`
-    — and attach it rigidly to any bone (a hat, a weapon in a hand, a bag
-    on the back, glasses on the head, etc.). This attaches the model as a
-    unit to that bone; it does not auto-weight an arbitrary mesh's own
-    vertices onto this skeleton, since an imported model has no bone data
-    of its own to map — that's a much larger feature (real auto-rigging)
-    and isn't attempted here.
+    (e.g. a character body you generated elsewhere) — then either:
+    - **Auto-Rig to Skeleton**: binds the *entire* imported mesh onto this
+      skeleton by nearest-bone-segment weighting, so your own character
+      becomes fully posable from the Bones tab, just like the built-in
+      body. Scale/height sliders let you line it up with the rig first
+      (do this while the rig is in T-pose, matching how the skeleton's
+      rest pose is defined).
+    - **Attach as Rigid Prop**: parents the model to one bone as a single
+      rigid unit — for a hat, a weapon, glasses, a bag, anything that
+      shouldn't deform on its own.
   - Every item — body, clothing, hair, imports — is a *layer*: toggle
     visibility, recolor (where it makes sense), or remove it independently.
 - **Animate tab**: scrub the timeline, pose the character, tap **+
@@ -61,33 +98,47 @@ style) drawn through the skin, plus a joint dot at every bone you can tap.
   Tap a keyframe chip to jump back to it for editing, or delete it.
 - **File tab**: save/load the current pose (stored in the browser), or
   export everything — body, clothing, hair, imports, and any keyframed
-  animation — as one `.glb` for use in Blender or any other 3D tool.
+  animation — as one `.glb` for use in Blender, a game engine, or any other
+  3D tool. (The exported file captures the current pose/physics state as a
+  snapshot — the hem/hair spring physics itself is a viewer-time effect of
+  this app, not something baked into the glTF.)
 
 ## Project layout
 
 - `index.html` — page shell and touch UI
 - `css/style.css` — mobile layout/styling
-- `js/rig-data.js` — the skeleton definition (bone positions, hierarchy, pose presets)
+- `js/rig-data.js` — the skeleton definition (bone positions, hierarchy, pose presets, dynamic/physics bones)
 - `js/rig-build.js` — builds the `THREE.Skeleton` + skinned body mesh from that data
 - `js/clothing.js` — clothing pieces (shirt/pants/shoes/hat) bound to the same skeleton
-- `js/hair.js` — parametric hair strand generator, parented to the head bone
+- `js/cloth-physics.js` — the hem/cuff dangler-bone spring simulation
+- `js/hair.js` — per-strand hair generator + pendulum-spring physics
+- `js/auto-rig.js` — binds an arbitrary imported mesh onto the skeleton by nearest-bone weighting
+- `js/importer.js` — loads `.glb`/`.gltf`/`.obj`/`.stl` files
 - `js/bones-viz.js` — the Blender-style bone gizmo overlay
 - `js/animation.js` — whole-pose keyframes + slerp playback + `AnimationClip` export
-- `js/importer.js` — loads `.glb`/`.gltf`/`.obj`/`.stl` files for bone attachment
 - `js/app.js` — scene setup, touch controls, layers registry, UI wiring, export
 - `js/vendor/` — vendored Three.js build + addons (no CDN dependency)
+- `android/` — the Capacitor Android project (native APK wrapper)
+- `www/` — generated mirror of the web app used by the Android build (not committed; regenerated by `npm run sync-www`)
 
 ## Honest limits (not real Blender features, on purpose)
 
-- Hair and clothing are geometric, not simulated — no cloth or hair physics.
-- Imported models attach rigidly to one bone; they aren't auto-skinned
-  across multiple bones the way the built-in body/clothing are.
+- Cloth and hair physics are lightweight spring/pendulum approximations
+  (the same trick real-time games use for jiggle/dynamic bones) — not a
+  full constraint-based cloth solver with self-collision, and not a hair
+  system with per-strand collision against the body.
+- Auto-rig weights an imported mesh by distance to the nearest 1-2 bones;
+  it doesn't hand-paint weights or account for mesh topology, so unusual
+  proportions may need manual touch-up in Blender after export.
 - No mesh-editing (sculpt, extrude, subdivide) — this is a rigging and
   posing tool, not a modeler.
+- The Android build is debug-signed and uses Capacitor's default icon —
+  fine for sideloading, not yet Play-Store-ready.
 
 ## Possible next steps
 
 - Edit mode to reshape the rest-pose skeleton (move joints, resize limbs) to fit a custom body
 - Inverse kinematics (drag a hand/foot and let the arm/leg follow)
-- Auto-weight an imported mesh onto this skeleton by nearest-bone distance
+- A proper cloth solver (constraint-based, with self/body collision)
 - Per-bone (rather than whole-pose) keyframe tracks, and easing curves
+- Custom app icon/splash + release signing for Play Store distribution
