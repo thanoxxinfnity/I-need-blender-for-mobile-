@@ -288,6 +288,7 @@
     if (layer.object3D.parent) layer.object3D.parent.remove(layer.object3D);
     if (layer === hairLayer) hairLayer = null;
     if (layer === eyesLayer) eyesLayer = null;
+    if (layer === mouthLayer) mouthLayer = null;
     layers.splice(idx, 1);
     renderLayers();
   }
@@ -379,6 +380,51 @@
     if (!eyesLayer) { flash('No eyes yet'); return; }
     currentEyeState = null;
     removeLayer(eyesLayer.id);
+  });
+
+  // ---------- Mouth ----------
+  let mouthLayer = null;
+  let currentMouthState = null;
+  const mouthColorInput = document.getElementById('mouthColor');
+
+  function rebuildMouth() {
+    const mouthState = buildMouth({ lipColor: mouthColorInput.value });
+    const head = character.boneByName.head;
+    if (mouthLayer) {
+      head.remove(mouthLayer.object3D);
+      layers.splice(layers.indexOf(mouthLayer), 1);
+    }
+    head.add(mouthState.group);
+    currentMouthState = mouthState;
+    mouthLayer = {
+      id: nextId(), name: 'Mouth', kind: 'mouth', object3D: mouthState.group,
+      removable: true, colorable: true, material: mouthState.material,
+    };
+    layers.push(mouthLayer);
+    renderLayers();
+  }
+  document.getElementById('addMouth').addEventListener('click', () => { rebuildMouth(); flash('Mouth added'); });
+  document.getElementById('removeMouth').addEventListener('click', () => {
+    if (!mouthLayer) { flash('No mouth yet'); return; }
+    currentMouthState = null;
+    removeLayer(mouthLayer.id);
+  });
+
+  document.querySelectorAll('[data-expression]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!currentMouthState) { flash('Add a mouth first'); return; }
+      setExpression(currentMouthState, btn.dataset.expression);
+      document.querySelectorAll('[data-expression]').forEach((b) => b.classList.toggle('active', b === btn));
+      talkBtn.textContent = '🗣 Talk: Off';
+    });
+  });
+
+  const talkBtn = document.getElementById('toggleTalk');
+  talkBtn.addEventListener('click', () => {
+    if (!currentMouthState) { flash('Add a mouth first'); return; }
+    const on = !currentMouthState.talking;
+    setTalking(currentMouthState, on);
+    talkBtn.textContent = on ? '🗣 Talk: On' : '🗣 Talk: Off';
   });
 
   // ---------- Import + auto-rig ----------
@@ -623,6 +669,7 @@
     clothPhysics.update(delta);
     updateHairPhysics(currentHairState, character.boneByName.head, delta);
     updateEyes(currentEyeState, delta);
+    updateMouth(currentMouthState, delta);
     controls.update();
     updateMarkers();
     boneViz.update();
@@ -630,5 +677,10 @@
   }
   animate();
 
-  window.__rig = { character, clothPhysics, camera, controls, getHairState: () => currentHairState, getEyeState: () => currentEyeState };
+  window.__rig = {
+    character, clothPhysics, camera, controls, layers,
+    getHairState: () => currentHairState,
+    getEyeState: () => currentEyeState,
+    getMouthState: () => currentMouthState,
+  };
 })();

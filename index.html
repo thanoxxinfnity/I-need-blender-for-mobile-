@@ -118,6 +118,22 @@
           <button id="removeEyes">Remove Eyes</button>
         </div>
 
+        <div class="section-title">Mouth <span class="hint-inline">expressions, or a live talking jaw</span></div>
+        <div class="row-btns">
+          <span class="color-label">Lip <input type="color" id="mouthColor" value="#b56958"></span>
+          <button id="addMouth">Add / Update Mouth</button>
+        </div>
+        <div class="side-toggle">
+          <button data-expression="neutral" class="active">Neutral</button>
+          <button data-expression="smile">Smile</button>
+          <button data-expression="frown">Frown</button>
+          <button data-expression="open">Open</button>
+        </div>
+        <div class="row-btns">
+          <button id="toggleTalk">🗣 Talk: Off</button>
+          <button id="removeMouth">Remove Mouth</button>
+        </div>
+
         <div class="section-title">Import your own model <span class="hint-inline">.glb · .gltf · .obj · .stl</span></div>
         <input type="file" id="importFile" accept=".glb,.gltf,.obj,.stl" />
         <div id="importControls" style="display:none">
@@ -198,6 +214,7 @@
   <script src="js/clothing.js"></script>
   <script src="js/hair.js"></script>
   <script src="js/eyes.js"></script>
+  <script src="js/mouth.js"></script>
   <script src="js/cloth-physics.js"></script>
   <script src="js/auto-rig.js"></script>
   <script src="js/bones-viz.js"></script>
