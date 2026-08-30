@@ -6,12 +6,17 @@
 // Each entry: { name, parent, pos:[x,y,z], radius, tip:[len, radiusScale] }
 // "tip" extends a capsule beyond the bone's own joint, continuing the
 // parent->self direction (used for skull, fingertip pads, toes).
+//
+// "dynamic" bones (shirt hems, pants cuffs) carry no body geometry of
+// their own and aren't posable by hand — cloth-physics.js drives their
+// rotation each frame as a damped pendulum, so a garment's loose edges
+// swing and settle instead of rigidly following the skeleton.
 
 (function (global) {
   const BONES = [];
 
-  function add(name, parent, pos, radius, tip) {
-    BONES.push({ name, parent, pos, radius, tip: tip || null });
+  function add(name, parent, pos, radius, tip, dynamic) {
+    BONES.push({ name, parent, pos, radius, tip: tip || null, dynamic: !!dynamic });
   }
 
   // ---- spine / head ----
@@ -78,6 +83,12 @@
   }
   buildLeg('L', -1);
   buildLeg('R', 1);
+
+  // ---- dynamic (physics-driven) cloth attachment points ----
+  add('shirthem.L', 'hips', [-0.16, 0.86, 0.02], 0.02, null, true);
+  add('shirthem.R', 'hips', [0.16, 0.86, 0.02], 0.02, null, true);
+  add('pantscuff.L', 'lowerleg.L', [-0.10, 0.06, 0.03], 0.02, null, true);
+  add('pantscuff.R', 'lowerleg.R', [0.10, 0.06, 0.03], 0.02, null, true);
 
   global.RIG_BONE_DEFS = BONES;
 

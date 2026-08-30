@@ -71,6 +71,7 @@
   const markerGroup = new THREE.Group();
   scene.add(markerGroup);
   character.bones.forEach((b) => {
+    if (character.defByName[b.name].dynamic) return;
     const m = new THREE.Mesh(markerGeo, markerMat.clone());
     m.scale.setScalar(b.name === 'hips' ? 0.02 : 0.012);
     m.userData.boneName = b.name;
@@ -78,11 +79,12 @@
     markers[b.name] = m;
     markerGroup.add(m);
   });
+  const markerTmpV = new THREE.Vector3();
   function updateMarkers() {
     character.bones.forEach((b) => {
-      const p = new THREE.Vector3();
-      b.getWorldPosition(p);
-      markers[b.name].position.copy(p);
+      if (!markers[b.name]) return;
+      b.getWorldPosition(markerTmpV);
+      markers[b.name].position.copy(markerTmpV);
     });
   }
 
@@ -98,6 +100,7 @@
   const defs = RIG_BONE_DEFS;
   const childrenOf = {};
   defs.forEach((d) => {
+    if (d.dynamic) return; // physics-driven, not hand-posable
     const key = d.parent || '__root__';
     (childrenOf[key] = childrenOf[key] || []).push(d.name);
   });
@@ -316,35 +319,38 @@
   hairLength.addEventListener('input', () => { document.getElementById('hairLengthVal').textContent = hairLength.value; });
   hairDensity.addEventListener('input', () => { document.getElementById('hairDensityVal').textContent = hairDensity.value; });
 
+  let currentHairState = null; // physics state, advanced each frame in animate()
+
   function rebuildHair() {
-    const mesh = buildHair({
+    const hairState = buildHair({
       length: parseFloat(hairLength.value) / 100,
       density: parseInt(hairDensity.value, 10),
       color: hairColor.value,
       style: hairStyle,
     });
-    const head = character.boneByName.head;
     if (hairLayer) {
-      head.remove(hairLayer.object3D);
+      characterGroup.remove(hairLayer.object3D);
       layers.splice(layers.indexOf(hairLayer), 1);
     }
-    head.add(mesh);
+    characterGroup.add(hairState.group);
+    currentHairState = hairState;
     hairLayer = {
-      id: nextId(), name: 'Hair', kind: 'hair', object3D: mesh,
-      removable: true, colorable: true, material: mesh.material,
+      id: nextId(), name: 'Hair', kind: 'hair', object3D: hairState.group,
+      removable: true, colorable: true, material: hairState.material,
     };
     layers.push(hairLayer);
     renderLayers();
   }
-  document.getElementById('addHair').addEventListener('click', () => { rebuildHair(); flash('Hair updated'); });
+  document.getElementById('addHair').addEventListener('click', () => { rebuildHair(); flash('Hair updated — it will sway as the head moves'); });
   document.getElementById('removeHair').addEventListener('click', () => {
     if (!hairLayer) { flash('No hair yet'); return; }
+    currentHairState = null;
     removeLayer(hairLayer.id);
   });
 
-  // ---------- Import ----------
+  // ---------- Import + auto-rig ----------
   const attachBoneSelect = document.getElementById('attachBone');
-  RIG_BONE_DEFS.forEach((d) => {
+  RIG_BONE_DEFS.filter((d) => !d.dynamic).forEach((d) => {
     const opt = document.createElement('option');
     opt.value = d.name;
     opt.textContent = labelFor(d.name);
@@ -352,27 +358,81 @@
   });
   attachBoneSelect.value = 'hips';
 
+  const importControls = document.getElementById('importControls');
+  const importScale = document.getElementById('importScale');
+  const importOffsetY = document.getElementById('importOffsetY');
+  const importScaleVal = document.getElementById('importScaleVal');
+  const importOffsetYVal = document.getElementById('importOffsetYVal');
+  let pendingImport = null; // { object3D, layer, baseScale, baseY }
+
+  function applyPendingImportTransform() {
+    if (!pendingImport) return;
+    const s = pendingImport.baseScale * (parseFloat(importScale.value) / 100);
+    pendingImport.object3D.scale.setScalar(s);
+    pendingImport.object3D.position.y = pendingImport.baseY + parseFloat(importOffsetY.value) / 100;
+  }
+  importScale.addEventListener('input', () => { importScaleVal.textContent = importScale.value + '%'; applyPendingImportTransform(); });
+  importOffsetY.addEventListener('input', () => { importOffsetYVal.textContent = importOffsetY.value; applyPendingImportTransform(); });
+
   document.getElementById('importFile').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
     flash('Loading ' + file.name + '…');
     loadModelFile(file).then((obj) => {
-      normalizeImportScale(obj, 0.4);
+      const baseScale = normalizeImportScale(obj, 1.7);
       obj.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
-      const boneName = attachBoneSelect.value;
-      character.boneByName[boneName].add(obj);
-      obj.position.set(0, 0, 0);
-      layers.push({
+      const box = new THREE.Box3().setFromObject(obj);
+      const baseY = -box.min.y;
+      obj.position.y = baseY;
+      characterGroup.add(obj);
+      const layer = {
         id: nextId(), name: file.name.replace(/\.[^.]+$/, ''), kind: 'import', object3D: obj,
         removable: true, colorable: false, material: null,
-      });
+      };
+      layers.push(layer);
+      pendingImport = { object3D: obj, layer, baseScale, baseY };
+      importScale.value = 100; importScaleVal.textContent = '100%';
+      importOffsetY.value = 0; importOffsetYVal.textContent = '0';
+      importControls.style.display = '';
       renderLayers();
-      flash('Imported — attached to ' + labelFor(boneName));
+      flash('Imported — scale it to match, then Auto-Rig or Attach');
     }).catch((err) => {
       console.error(err);
       flash('Import failed: ' + err.message);
     });
     e.target.value = '';
+  });
+
+  document.getElementById('autoRigBtn').addEventListener('click', () => {
+    if (!pendingImport) { flash('Import a model first'); return; }
+    try {
+      const skinned = autoRigObject(pendingImport.object3D, character);
+      characterGroup.remove(pendingImport.object3D);
+      characterGroup.add(skinned);
+      pendingImport.layer.object3D = skinned;
+      pendingImport.layer.name += ' (rigged)';
+      renderLayers();
+      importControls.style.display = 'none';
+      pendingImport = null;
+      flash('Auto-rigged to the skeleton — pose it from the Bones tab');
+    } catch (err) {
+      console.error(err);
+      flash('Auto-rig failed: ' + err.message);
+    }
+  });
+
+  document.getElementById('attachBoneBtn').addEventListener('click', () => {
+    if (!pendingImport) { flash('Import a model first'); return; }
+    const boneName = attachBoneSelect.value;
+    const bone = character.boneByName[boneName];
+    const obj = pendingImport.object3D;
+    characterGroup.remove(obj);
+    bone.add(obj);
+    obj.position.set(0, 0, 0);
+    importControls.style.display = 'none';
+    pendingImport = null;
+    renderLayers();
+    flash('Attached to ' + labelFor(boneName) + ' as a rigid prop');
   });
 
   renderLayers();
@@ -490,6 +550,9 @@
     flashTimer = setTimeout(() => el.classList.remove('show'), 1600);
   }
 
+  // ---------- Physics: cloth danglers + hair ----------
+  const clothPhysics = createClothPhysics(character);
+
   // ---------- Loop ----------
   resize();
   const clock = new THREE.Clock();
@@ -504,10 +567,14 @@
       animTimeLabel.textContent = animator.state.time.toFixed(1) + 's';
       refreshSliders();
     }
+    clothPhysics.update(delta);
+    updateHairPhysics(currentHairState, character.boneByName.head, delta);
     controls.update();
     updateMarkers();
     boneViz.update();
     renderer.render(scene, camera);
   }
   animate();
+
+  window.__rig = { character, clothPhysics, getHairState: () => currentHairState };
 })();

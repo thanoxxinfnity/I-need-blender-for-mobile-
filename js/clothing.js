@@ -18,6 +18,7 @@
         ['hips', 'spine'], ['spine', 'chest'],
         ['chest', 'shoulder.L'], ['shoulder.L', 'upperarm.L'], ['upperarm.L', 'forearm.L'],
         ['chest', 'shoulder.R'], ['shoulder.R', 'upperarm.R'], ['upperarm.R', 'forearm.R'],
+        ['hips', 'shirthem.L'], ['hips', 'shirthem.R'],
       ],
     },
     pants: {
@@ -28,6 +29,7 @@
       segments: [
         ['hips', 'upperleg.L'], ['upperleg.L', 'lowerleg.L'],
         ['hips', 'upperleg.R'], ['upperleg.R', 'lowerleg.R'],
+        ['lowerleg.L', 'pantscuff.L'], ['lowerleg.R', 'pantscuff.R'],
       ],
     },
     shoes: {

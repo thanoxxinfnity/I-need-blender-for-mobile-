@@ -82,6 +82,7 @@
 
     const pieces = [];
     defs.forEach((def, idx) => {
+      if (def.dynamic) return; // joint-only: no body geometry of its own
       const selfPos = v3(def.pos);
       if (def.parent) {
         const parentDef = defByName[def.parent];

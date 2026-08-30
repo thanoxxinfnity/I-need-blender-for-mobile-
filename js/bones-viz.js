@@ -43,6 +43,7 @@
     character.bones.forEach((bone) => {
       if (!bone.parent || !bone.parent.isBone) return;
       const def = character.defByName[bone.name];
+      if (def && def.dynamic) return;
       const width = Math.max((def ? def.radius : 0.03) * 0.55, 0.008);
       const mat = new THREE.MeshBasicMaterial({
         color: NORMAL_COLOR, transparent: true, opacity: 0.55,
