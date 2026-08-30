@@ -124,4 +124,5 @@
   }
 
   global.buildCharacter = buildCharacter;
+  global.RigGeomUtils = { makePiece, makeSphere, v3 };
 })(window);

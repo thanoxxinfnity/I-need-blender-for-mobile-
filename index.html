@@ -11,7 +11,7 @@
   <div id="app">
     <div id="topbar">
       <h1>Mobile Rig</h1>
-      <button class="icon-btn" id="toggleJoints">Joints</button>
+      <button class="icon-btn" id="toggleJoints">Bones</button>
       <button class="icon-btn" id="togglePanel">Panel</button>
     </div>
 
@@ -24,6 +24,8 @@
         <button class="tab-btn active" data-tab="bones">Bones</button>
         <button class="tab-btn" data-tab="pose">Rotate</button>
         <button class="tab-btn" data-tab="presets">Presets</button>
+        <button class="tab-btn" data-tab="layers">Layers</button>
+        <button class="tab-btn" data-tab="animate">Animate</button>
         <button class="tab-btn" data-tab="file">File</button>
       </div>
 
@@ -32,7 +34,7 @@
       </div>
 
       <div class="tab-panel" id="tab-pose">
-        <div id="selectedName">Tap a bone (Bones tab or a blue dot in the viewport)</div>
+        <div id="selectedName">Tap a bone (Bones tab or a dot/diamond in the viewport)</div>
         <div class="slider-row">
           <label>X</label><input type="range" id="rotX" min="-180" max="180" value="0"><span id="valX">0°</span>
         </div>
@@ -70,6 +72,58 @@
         </div>
       </div>
 
+      <div class="tab-panel" id="tab-layers">
+        <div class="section-title">Add clothing</div>
+        <div class="row-btns">
+          <button data-clothing="shirt">+ Shirt</button>
+          <button data-clothing="pants">+ Pants</button>
+          <button data-clothing="shoes">+ Shoes</button>
+          <button data-clothing="hat">+ Hat</button>
+        </div>
+
+        <div class="section-title">Hair</div>
+        <div class="side-toggle">
+          <button data-hairstyle="short" class="active">Short</button>
+          <button data-hairstyle="long">Long</button>
+          <button data-hairstyle="ponytail">Ponytail</button>
+        </div>
+        <div class="slider-row">
+          <label style="width:56px">Length</label><input type="range" id="hairLength" min="5" max="35" value="16"><span id="hairLengthVal">16</span>
+        </div>
+        <div class="slider-row">
+          <label style="width:56px">Density</label><input type="range" id="hairDensity" min="20" max="200" value="80"><span id="hairDensityVal">80</span>
+        </div>
+        <div class="row-btns">
+          <span class="color-label">Color <input type="color" id="hairColor" value="#3a2a20"></span>
+          <button id="addHair">Add / Update Hair</button>
+          <button id="removeHair">Remove Hair</button>
+        </div>
+
+        <div class="section-title">Import model (.glb / .gltf / .obj / .stl)</div>
+        <input type="file" id="importFile" accept=".glb,.gltf,.obj,.stl" />
+        <div class="slider-row" style="margin-top:10px">
+          <label style="width:56px">Attach</label>
+          <select id="attachBone"></select>
+        </div>
+
+        <div class="section-title">Layers</div>
+        <div id="layersList"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-animate">
+        <div class="section-title">Timeline</div>
+        <div class="slider-row">
+          <label style="width:40px" id="animTimeLabel">0.0s</label>
+          <input type="range" id="animScrubber" min="0" max="4" step="0.02" value="0">
+        </div>
+        <div class="row-btns">
+          <button id="addKeyframe">+ Keyframe Here</button>
+          <button id="playAnim">▶ Play</button>
+        </div>
+        <div class="section-title">Keyframes</div>
+        <div id="keyframeList" class="chip-row"></div>
+      </div>
+
       <div class="tab-panel" id="tab-file">
         <div class="section-title">Pose</div>
         <div class="row-btns">
@@ -88,8 +142,16 @@
   <script src="js/vendor/OrbitControls.js"></script>
   <script src="js/vendor/BufferGeometryUtils.js"></script>
   <script src="js/vendor/GLTFExporter.js"></script>
+  <script src="js/vendor/GLTFLoader.js"></script>
+  <script src="js/vendor/OBJLoader.js"></script>
+  <script src="js/vendor/STLLoader.js"></script>
   <script src="js/rig-data.js"></script>
   <script src="js/rig-build.js"></script>
+  <script src="js/clothing.js"></script>
+  <script src="js/hair.js"></script>
+  <script src="js/bones-viz.js"></script>
+  <script src="js/animation.js"></script>
+  <script src="js/importer.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

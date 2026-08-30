@@ -43,18 +43,28 @@
   controls.target.set(0, 1.0, 0);
   controls.enableDamping = true;
   controls.dampingFactor = 0.1;
-  controls.minDistance = 0.6;
+  controls.minDistance = 0.3;
   controls.maxDistance = 8;
   controls.update();
 
-  // ---------- Character ----------
+  // ---------- Character + layers ----------
   const character = buildCharacter();
-  scene.add(character.mesh);
+  const characterGroup = new THREE.Group();
+  characterGroup.add(character.mesh);
+  scene.add(characterGroup);
 
-  const restRotations = {}; // name -> {x,y,z} radians, bind pose (all zero here)
-  character.bones.forEach((b) => { restRotations[b.name] = { x: 0, y: 0, z: 0 }; });
+  let layerSeq = 0;
+  const nextId = () => 'layer' + (layerSeq++);
+  const layers = [{
+    id: nextId(), name: 'Body', kind: 'body', object3D: character.mesh,
+    removable: false, colorable: true, material: character.mesh.material,
+  }];
+  let hairLayer = null;
 
-  // joint markers for tap-to-select
+  // ---------- Bone visualization (Blender-style diamonds + joint dots) ----------
+  const boneViz = buildBoneViz(character);
+  scene.add(boneViz.group);
+
   const markerGeo = new THREE.SphereGeometry(1, 8, 6);
   const markerMat = new THREE.MeshBasicMaterial({ color: 0x4fd1ff, depthTest: false, transparent: true, opacity: 0.85 });
   const markers = {};
@@ -62,8 +72,7 @@
   scene.add(markerGroup);
   character.bones.forEach((b) => {
     const m = new THREE.Mesh(markerGeo, markerMat.clone());
-    const scale = b.name === 'hips' ? 0.02 : 0.012;
-    m.scale.setScalar(scale);
+    m.scale.setScalar(b.name === 'hips' ? 0.02 : 0.012);
     m.userData.boneName = b.name;
     m.renderOrder = 999;
     markers[b.name] = m;
@@ -81,6 +90,7 @@
   function setJointsVisible(v) {
     jointsVisible = v;
     markerGroup.visible = v;
+    boneViz.group.visible = v;
   }
 
   // ---------- Bone tree UI ----------
@@ -124,6 +134,7 @@
     document.querySelectorAll('.bone-row').forEach((r) => r.classList.toggle('active', r.dataset.bone === name));
     Object.values(markers).forEach((m) => m.material.color.setHex(0x4fd1ff));
     if (markers[name]) markers[name].material.color.setHex(0xff5c5c);
+    boneViz.setSelected(name);
     refreshSliders();
     setTab('pose');
   }
@@ -175,7 +186,6 @@
       -((e.clientY - rect.top) / rect.height) * 2 + 1
     );
     raycaster.setFromCamera(ndc, camera);
-    raycaster.params.Mesh = { threshold: 0.02 };
     const hits = raycaster.intersectObjects(markerGroup.children, false);
     if (hits.length) selectBone(hits[0].object.userData.boneName);
   });
@@ -221,25 +231,210 @@
   });
 
   document.getElementById('mirrorPose').addEventListener('click', () => {
-    // Copy every .L bone's rotation to its .R counterpart, mirrored.
     character.bones.forEach((b) => {
       if (b.name.includes('.L')) {
-        const rName = b.name.replace('.L', '.R');
-        const rBone = character.boneByName[rName];
-        if (rBone) {
-          rBone.rotation.set(b.rotation.x, -b.rotation.y, -b.rotation.z);
-        }
+        const rBone = character.boneByName[b.name.replace('.L', '.R')];
+        if (rBone) rBone.rotation.set(b.rotation.x, -b.rotation.y, -b.rotation.z);
       }
     });
     refreshSliders();
   });
 
+  // ---------- Layers ----------
+  function renderLayers() {
+    const el = document.getElementById('layersList');
+    el.innerHTML = '';
+    layers.forEach((layer) => {
+      const row = document.createElement('div');
+      row.className = 'layer-row';
+
+      const label = document.createElement('div');
+      label.className = 'layer-name';
+      label.textContent = layer.name;
+      row.appendChild(label);
+
+      const vis = document.createElement('input');
+      vis.type = 'checkbox';
+      vis.checked = layer.object3D.visible;
+      vis.title = 'Visible';
+      vis.addEventListener('change', () => { layer.object3D.visible = vis.checked; });
+      row.appendChild(vis);
+
+      if (layer.colorable && layer.material) {
+        const color = document.createElement('input');
+        color.type = 'color';
+        color.value = '#' + layer.material.color.getHexString();
+        color.addEventListener('input', () => layer.material.color.set(color.value));
+        row.appendChild(color);
+      }
+
+      if (layer.removable) {
+        const rm = document.createElement('button');
+        rm.textContent = 'Remove';
+        rm.addEventListener('click', () => removeLayer(layer.id));
+        row.appendChild(rm);
+      }
+      el.appendChild(row);
+    });
+  }
+
+  function removeLayer(id) {
+    const idx = layers.findIndex((l) => l.id === id);
+    if (idx < 0) return;
+    const layer = layers[idx];
+    if (layer.object3D.parent) layer.object3D.parent.remove(layer.object3D);
+    if (layer === hairLayer) hairLayer = null;
+    layers.splice(idx, 1);
+    renderLayers();
+  }
+
+  document.querySelectorAll('[data-clothing]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const kind = btn.dataset.clothing;
+      const item = buildClothingItem(kind, character.skeleton);
+      characterGroup.add(item.mesh);
+      layers.push({
+        id: nextId(), name: item.label, kind: 'clothing', object3D: item.mesh,
+        removable: true, colorable: true, material: item.mesh.material,
+      });
+      renderLayers();
+      flash(item.label + ' added');
+    });
+  });
+
+  // ---------- Hair ----------
+  let hairStyle = 'short';
+  document.querySelectorAll('[data-hairstyle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      hairStyle = btn.dataset.hairstyle;
+      document.querySelectorAll('[data-hairstyle]').forEach((b) => b.classList.toggle('active', b === btn));
+    });
+  });
+  const hairLength = document.getElementById('hairLength');
+  const hairDensity = document.getElementById('hairDensity');
+  const hairColor = document.getElementById('hairColor');
+  hairLength.addEventListener('input', () => { document.getElementById('hairLengthVal').textContent = hairLength.value; });
+  hairDensity.addEventListener('input', () => { document.getElementById('hairDensityVal').textContent = hairDensity.value; });
+
+  function rebuildHair() {
+    const mesh = buildHair({
+      length: parseFloat(hairLength.value) / 100,
+      density: parseInt(hairDensity.value, 10),
+      color: hairColor.value,
+      style: hairStyle,
+    });
+    const head = character.boneByName.head;
+    if (hairLayer) {
+      head.remove(hairLayer.object3D);
+      layers.splice(layers.indexOf(hairLayer), 1);
+    }
+    head.add(mesh);
+    hairLayer = {
+      id: nextId(), name: 'Hair', kind: 'hair', object3D: mesh,
+      removable: true, colorable: true, material: mesh.material,
+    };
+    layers.push(hairLayer);
+    renderLayers();
+  }
+  document.getElementById('addHair').addEventListener('click', () => { rebuildHair(); flash('Hair updated'); });
+  document.getElementById('removeHair').addEventListener('click', () => {
+    if (!hairLayer) { flash('No hair yet'); return; }
+    removeLayer(hairLayer.id);
+  });
+
+  // ---------- Import ----------
+  const attachBoneSelect = document.getElementById('attachBone');
+  RIG_BONE_DEFS.forEach((d) => {
+    const opt = document.createElement('option');
+    opt.value = d.name;
+    opt.textContent = labelFor(d.name);
+    attachBoneSelect.appendChild(opt);
+  });
+  attachBoneSelect.value = 'hips';
+
+  document.getElementById('importFile').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    flash('Loading ' + file.name + '…');
+    loadModelFile(file).then((obj) => {
+      normalizeImportScale(obj, 0.4);
+      obj.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      const boneName = attachBoneSelect.value;
+      character.boneByName[boneName].add(obj);
+      obj.position.set(0, 0, 0);
+      layers.push({
+        id: nextId(), name: file.name.replace(/\.[^.]+$/, ''), kind: 'import', object3D: obj,
+        removable: true, colorable: false, material: null,
+      });
+      renderLayers();
+      flash('Imported — attached to ' + labelFor(boneName));
+    }).catch((err) => {
+      console.error(err);
+      flash('Import failed: ' + err.message);
+    });
+    e.target.value = '';
+  });
+
+  renderLayers();
+
+  // ---------- Animation ----------
+  const animator = createAnimator(character);
+  const animScrubber = document.getElementById('animScrubber');
+  const animTimeLabel = document.getElementById('animTimeLabel');
+  const keyframeListEl = document.getElementById('keyframeList');
+  const playBtn = document.getElementById('playAnim');
+
+  function renderKeyframes() {
+    keyframeListEl.innerHTML = '';
+    animator.state.keyframes.forEach((k) => {
+      const chip = document.createElement('div');
+      chip.className = 'chip' + (Math.abs(k.t - animator.state.time) < 0.001 ? ' active' : '');
+      const span = document.createElement('span');
+      span.textContent = k.t.toFixed(2) + 's';
+      span.addEventListener('click', () => {
+        animator.state.time = k.t;
+        animator.applyPose(k.pose);
+        animScrubber.value = k.t;
+        animTimeLabel.textContent = k.t.toFixed(1) + 's';
+        refreshSliders();
+        renderKeyframes();
+      });
+      chip.appendChild(span);
+      const del = document.createElement('button');
+      del.textContent = '×';
+      del.addEventListener('click', () => { animator.removeKeyframe(k.t); renderKeyframes(); });
+      chip.appendChild(del);
+      keyframeListEl.appendChild(chip);
+    });
+  }
+
+  document.getElementById('addKeyframe').addEventListener('click', () => {
+    animator.addKeyframe(animator.state.time);
+    animScrubber.max = animator.state.duration;
+    renderKeyframes();
+    flash('Keyframe added at ' + animator.state.time.toFixed(1) + 's');
+  });
+
+  animScrubber.addEventListener('input', () => {
+    animator.state.playing = false;
+    playBtn.textContent = '▶ Play';
+    animator.state.time = parseFloat(animScrubber.value);
+    animTimeLabel.textContent = animator.state.time.toFixed(1) + 's';
+    animator.applyTime(animator.state.time);
+    refreshSliders();
+    renderKeyframes();
+  });
+
+  playBtn.addEventListener('click', () => {
+    if (animator.state.keyframes.length < 2) { flash('Add at least 2 keyframes first'); return; }
+    animator.state.playing = !animator.state.playing;
+    playBtn.textContent = animator.state.playing ? '⏸ Pause' : '▶ Play';
+  });
+
   // ---------- Save / Load / Export ----------
   function serializePose() {
     const out = {};
-    character.bones.forEach((b) => {
-      out[b.name] = [b.rotation.x, b.rotation.y, b.rotation.z];
-    });
+    character.bones.forEach((b) => { out[b.name] = [b.rotation.x, b.rotation.y, b.rotation.z]; });
     return out;
   }
 
@@ -263,8 +458,9 @@
   document.getElementById('exportGlb').addEventListener('click', () => {
     try {
       const exporter = new THREE.GLTFExporter();
+      const clip = animator.buildClip();
       exporter.parse(
-        character.mesh,
+        characterGroup,
         (result) => {
           const blob = new Blob([result], { type: 'application/octet-stream' });
           const url = URL.createObjectURL(blob);
@@ -275,9 +471,9 @@
           a.click();
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
-          flash('Exported rigged-character.glb');
+          flash(clip ? 'Exported with animation' : 'Exported rigged-character.glb');
         },
-        { binary: true }
+        { binary: true, animations: clip ? [clip] : [] }
       );
     } catch (err) {
       console.error(err);
@@ -296,10 +492,21 @@
 
   // ---------- Loop ----------
   resize();
+  const clock = new THREE.Clock();
   function animate() {
     requestAnimationFrame(animate);
+    const delta = clock.getDelta();
+    if (animator.state.playing) {
+      animator.state.time += delta;
+      if (animator.state.time > animator.state.duration) animator.state.time -= animator.state.duration;
+      animator.applyTime(animator.state.time);
+      animScrubber.value = animator.state.time;
+      animTimeLabel.textContent = animator.state.time.toFixed(1) + 's';
+      refreshSliders();
+    }
     controls.update();
     updateMarkers();
+    boneViz.update();
     renderer.render(scene, camera);
   }
   animate();
