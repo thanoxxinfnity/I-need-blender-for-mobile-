@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Mobile Rig — touch 3D rigging</title>
+  <meta name="theme-color" content="#14161b" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="topbar">
+      <h1>Mobile Rig</h1>
+      <button class="icon-btn" id="toggleJoints">Joints</button>
+      <button class="icon-btn" id="togglePanel">Panel</button>
+    </div>
+
+    <div id="viewport">
+      <div id="toast"></div>
+    </div>
+
+    <div id="panel">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="bones">Bones</button>
+        <button class="tab-btn" data-tab="pose">Rotate</button>
+        <button class="tab-btn" data-tab="presets">Presets</button>
+        <button class="tab-btn" data-tab="file">File</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-bones">
+        <div id="boneTree"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-pose">
+        <div id="selectedName">Tap a bone (Bones tab or a blue dot in the viewport)</div>
+        <div class="slider-row">
+          <label>X</label><input type="range" id="rotX" min="-180" max="180" value="0"><span id="valX">0°</span>
+        </div>
+        <div class="slider-row">
+          <label>Y</label><input type="range" id="rotY" min="-180" max="180" value="0"><span id="valY">0°</span>
+        </div>
+        <div class="slider-row">
+          <label>Z</label><input type="range" id="rotZ" min="-180" max="180" value="0"><span id="valZ">0°</span>
+        </div>
+        <div class="row-btns">
+          <button id="resetBone">Reset Bone</button>
+          <button id="resetAll">Reset All (T-Pose)</button>
+          <button id="mirrorPose">Mirror L → R</button>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-presets">
+        <div class="section-title">Whole pose</div>
+        <div class="row-btns">
+          <button data-preset="tpose">T-Pose</button>
+          <button data-preset="wave" data-side="L">Wave (Left)</button>
+          <button data-preset="wave" data-side="R">Wave (Right)</button>
+        </div>
+        <div class="section-title">Left hand</div>
+        <div class="row-btns">
+          <button data-preset="fist" data-side="L">Fist</button>
+          <button data-preset="openHand" data-side="L">Open</button>
+          <button data-preset="point" data-side="L">Point</button>
+        </div>
+        <div class="section-title">Right hand</div>
+        <div class="row-btns">
+          <button data-preset="fist" data-side="R">Fist</button>
+          <button data-preset="openHand" data-side="R">Open</button>
+          <button data-preset="point" data-side="R">Point</button>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-file">
+        <div class="section-title">Pose</div>
+        <div class="row-btns">
+          <button id="savePose">Save Pose</button>
+          <button id="loadPose">Load Pose</button>
+        </div>
+        <div class="section-title">Export</div>
+        <div class="row-btns">
+          <button id="exportGlb">Export .glb (Blender-ready)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/vendor/three.min.js"></script>
+  <script src="js/vendor/OrbitControls.js"></script>
+  <script src="js/vendor/BufferGeometryUtils.js"></script>
+  <script src="js/vendor/GLTFExporter.js"></script>
+  <script src="js/rig-data.js"></script>
+  <script src="js/rig-build.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
