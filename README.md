@@ -1,13 +1,15 @@
-# Mobile Rig
+# RigForge
 
 A touch-friendly 3D character rigging tool for mobile — as a website, and
-as an installable Android app. Not a Blender port; it's a focused rigging
-tool covering the parts of Blender's workflow that matter most on a phone:
-a full humanoid skeleton (spine, arms, legs, real per-finger bones) with
-visible Blender-style bone gizmos, clothing and hair bound to the same rig
-with actual spring physics (garments sway and settle, hair swings with the
-head), importing and auto-rigging your own character mesh, a keyframe
-animation timeline, and `.glb` export straight into Blender.
+as an installable Android app (package `com.rigforge.app`). Not a Blender
+port; it's a focused rigging tool covering the parts of Blender's workflow
+that matter most for building a game character on a phone: a full humanoid
+skeleton (spine, arms, legs, real per-finger bones) with visible
+Blender-style bone gizmos, clothing and hair bound to the same rig with
+actual spring physics (garments sway and settle, hair swings with the
+head), blinking eyes, importing and auto-rigging your own character mesh,
+a keyframe animation timeline, and export to the formats real engines and
+tools actually read.
 
 ## Run it as a website
 
@@ -90,18 +92,36 @@ meant to be hand-animated.
     - **Attach as Rigid Prop**: parents the model to one bone as a single
       rigid unit — for a hat, a weapon, glasses, a bag, anything that
       shouldn't deform on its own.
-  - Every item — body, clothing, hair, imports — is a *layer*: toggle
+  - *Eyes*: sclera + iris + pupil, plus an eyelid that actually closes over
+    the eyeball — a real geometric blink (not a texture swap), triggered
+    automatically on a randomized 2-6s timer, or on demand with **Blink
+    Now**. Iris color is adjustable and parented rigidly to the head bone.
+  - Every item — body, clothing, hair, eyes, imports — is a *layer*: toggle
     visibility, recolor (where it makes sense), or remove it independently.
 - **Animate tab**: scrub the timeline, pose the character, tap **+
   Keyframe Here** to record that pose at that time, and repeat at another
   time. **Play** slerps between keyframes for a smooth loopable animation.
   Tap a keyframe chip to jump back to it for editing, or delete it.
-- **File tab**: save/load the current pose (stored in the browser), or
-  export everything — body, clothing, hair, imports, and any keyframed
-  animation — as one `.glb` for use in Blender, a game engine, or any other
-  3D tool. (The exported file captures the current pose/physics state as a
-  snapshot — the hem/hair spring physics itself is a viewer-time effect of
-  this app, not something baked into the glTF.)
+- **File tab**: save/load the current pose (stored in the browser), and
+  export:
+  - **.glb** — everything (body, clothing, hair, eyes, imports, and any
+    keyframed animation) in one file, full rig and skin weights intact.
+    This is what Unity (via glTFast or UnityGLTF), Unreal (native glTF
+    import), Blender, and most modern game/3D tools read directly.
+  - **.obj** — a static snapshot of the current pose's mesh only. No bones,
+    no skinning, no animation (the OBJ format has no concept of either) —
+    useful only where a tool insists on OBJ.
+  - **FBX** is deliberately *not* a button here. There's no dependable
+    pure-JS way to write a skinned FBX — getting the deformer/cluster/pose
+    structure wrong produces a file that silently fails or corrupts in
+    Unity/Maya, which is worse than not offering it. The path that actually
+    works: export `.glb` above, open it in free Blender, then
+    *File → Export → FBX* — one click, and it fully preserves bones, skin
+    weights, and animation.
+
+  (The export captures the current pose/physics state as a snapshot — the
+  hem/hair/blink physics is a viewer-time effect of this app, not something
+  baked into the file.)
 
 ## Project layout
 
@@ -112,6 +132,7 @@ meant to be hand-animated.
 - `js/clothing.js` — clothing pieces (shirt/pants/shoes/hat) bound to the same skeleton
 - `js/cloth-physics.js` — the hem/cuff dangler-bone spring simulation
 - `js/hair.js` — per-strand hair generator + pendulum-spring physics
+- `js/eyes.js` — sclera/iris/pupil + eyelid blink simulation
 - `js/auto-rig.js` — binds an arbitrary imported mesh onto the skeleton by nearest-bone weighting
 - `js/importer.js` — loads `.glb`/`.gltf`/`.obj`/`.stl` files
 - `js/bones-viz.js` — the Blender-style bone gizmo overlay

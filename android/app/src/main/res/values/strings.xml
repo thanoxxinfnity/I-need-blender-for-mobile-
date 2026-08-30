@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Mobile Rig</string>
-    <string name="title_activity_main">Mobile Rig</string>
-    <string name="package_name">com.mobilerig.app</string>
-    <string name="custom_url_scheme">com.mobilerig.app</string>
+    <string name="app_name">RigForge</string>
+    <string name="title_activity_main">RigForge</string>
+    <string name="package_name">com.rigforge.app</string>
+    <string name="custom_url_scheme">com.rigforge.app</string>
 </resources>

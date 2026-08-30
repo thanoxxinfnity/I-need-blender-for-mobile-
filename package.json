@@ -1,7 +1,7 @@
 {
-  "name": "i-need-blender-for-mobile-",
+  "name": "rigforge",
   "version": "1.0.0",
-  "description": "A touch-friendly, single-page 3D character rigging tool that runs in any mobile browser — no app install, no build step. Not a Blender port; it's a focused rigging tool covering the parts of Blender's workflow that matter most on a phone: a full humanoid skeleton (spine, arms, legs, and real per-finger bones) with visible Blender-style bone gizmos, clothing and hair as separate layers bound to the same rig, model import, a keyframe animation timeline, and `.glb` export straight into Blender.",
+  "description": "RigForge — a touch-friendly 3D character rigging tool for mobile, as a website and an installable Android app. A full humanoid skeleton (spine, arms, legs, real per-finger bones) with visible Blender-style bone gizmos, clothing and hair with real spring physics, mesh import + auto-rigging, blinking eyes, a keyframe animation timeline, and multi-format export.",
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",

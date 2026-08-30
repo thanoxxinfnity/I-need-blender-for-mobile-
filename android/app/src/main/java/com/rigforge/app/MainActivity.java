@@ -1,4 +1,4 @@
-package com.mobilerig.app;
+package com.rigforge.app;
 
 import com.getcapacitor.BridgeActivity;
 

@@ -287,6 +287,7 @@
     const layer = layers[idx];
     if (layer.object3D.parent) layer.object3D.parent.remove(layer.object3D);
     if (layer === hairLayer) hairLayer = null;
+    if (layer === eyesLayer) eyesLayer = null;
     layers.splice(idx, 1);
     renderLayers();
   }
@@ -346,6 +347,38 @@
     if (!hairLayer) { flash('No hair yet'); return; }
     currentHairState = null;
     removeLayer(hairLayer.id);
+  });
+
+  // ---------- Eyes ----------
+  let eyesLayer = null;
+  let currentEyeState = null; // blink timer state, advanced each frame in animate()
+  const eyeColorInput = document.getElementById('eyeColor');
+
+  function rebuildEyes() {
+    const eyeState = buildEyes({ irisColor: eyeColorInput.value });
+    const head = character.boneByName.head;
+    if (eyesLayer) {
+      head.remove(eyesLayer.object3D);
+      layers.splice(layers.indexOf(eyesLayer), 1);
+    }
+    head.add(eyeState.group);
+    currentEyeState = eyeState;
+    eyesLayer = {
+      id: nextId(), name: 'Eyes', kind: 'eyes', object3D: eyeState.group,
+      removable: true, colorable: true, material: eyeState.material,
+    };
+    layers.push(eyesLayer);
+    renderLayers();
+  }
+  document.getElementById('addEyes').addEventListener('click', () => { rebuildEyes(); flash('Eyes added — they blink on their own'); });
+  document.getElementById('blinkNow').addEventListener('click', () => {
+    if (!currentEyeState) { flash('Add eyes first'); return; }
+    triggerBlink(currentEyeState);
+  });
+  document.getElementById('removeEyes').addEventListener('click', () => {
+    if (!eyesLayer) { flash('No eyes yet'); return; }
+    currentEyeState = null;
+    removeLayer(eyesLayer.id);
   });
 
   // ---------- Import + auto-rig ----------
@@ -541,6 +574,26 @@
     }
   });
 
+  document.getElementById('exportObj').addEventListener('click', () => {
+    try {
+      const exporter = new THREE.OBJExporter();
+      const text = exporter.parse(characterGroup);
+      const blob = new Blob([text], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'rigged-character.obj';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      flash('Exported .obj (static mesh, current pose only)');
+    } catch (err) {
+      console.error(err);
+      flash('Export failed');
+    }
+  });
+
   let flashTimer = null;
   function flash(msg) {
     const el = document.getElementById('toast');
@@ -569,6 +622,7 @@
     }
     clothPhysics.update(delta);
     updateHairPhysics(currentHairState, character.boneByName.head, delta);
+    updateEyes(currentEyeState, delta);
     controls.update();
     updateMarkers();
     boneViz.update();
@@ -576,5 +630,5 @@
   }
   animate();
 
-  window.__rig = { character, clothPhysics, getHairState: () => currentHairState };
+  window.__rig = { character, clothPhysics, camera, controls, getHairState: () => currentHairState, getEyeState: () => currentEyeState };
 })();

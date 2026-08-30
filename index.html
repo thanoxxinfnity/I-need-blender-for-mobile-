@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>Mobile Rig — touch 3D rigging</title>
+  <title>RigForge — touch 3D rigging</title>
   <meta name="theme-color" content="#12141a" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%233f7fea'/%3E%3Ccircle cx='16' cy='9' r='4' fill='%23ffb020'/%3E%3Cpath d='M16 13v14M16 18l-6 5M16 18l6 5M11 24l5-6 5 6' stroke='%23ffb020' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/style.css" />
@@ -15,7 +15,7 @@
       <div id="brand">
         <span id="brandDot"></span>
         <div>
-          <h1>Mobile Rig</h1>
+          <h1>RigForge</h1>
           <div id="brandSub">touch 3D rigging studio</div>
         </div>
       </div>
@@ -108,6 +108,16 @@
           <button id="removeHair">Remove Hair</button>
         </div>
 
+        <div class="section-title">Eyes <span class="hint-inline">blink automatically, or on demand</span></div>
+        <div class="row-btns">
+          <span class="color-label">Iris <input type="color" id="eyeColor" value="#4a3222"></span>
+          <button id="addEyes">Add / Update Eyes</button>
+        </div>
+        <div class="row-btns">
+          <button id="blinkNow">😉 Blink Now</button>
+          <button id="removeEyes">Remove Eyes</button>
+        </div>
+
         <div class="section-title">Import your own model <span class="hint-inline">.glb · .gltf · .obj · .stl</span></div>
         <input type="file" id="importFile" accept=".glb,.gltf,.obj,.stl" />
         <div id="importControls" style="display:none">
@@ -155,10 +165,22 @@
           <button id="savePose">Save Pose</button>
           <button id="loadPose">Load Pose</button>
         </div>
-        <div class="section-title">Export <span class="hint-inline">body + clothing + hair + animation, all in one file</span></div>
+        <div class="section-title">Export <span class="hint-inline">body + clothing + hair + eyes + animation, all in one file</span></div>
         <div class="row-btns">
-          <button id="exportGlb">⬇ Export .glb (Blender-ready)</button>
+          <button id="exportGlb">⬇ Export .glb</button>
+          <button id="exportObj">⬇ Export .obj</button>
         </div>
+        <p class="hint-inline block">.glb keeps the full rig, skin weights, and animation — use this for
+          Unity (glTFast/UnityGLTF), Unreal, or Blender. .obj is a static
+          mesh snapshot of the current pose only — no bones, no animation —
+          for tools that only read OBJ.</p>
+        <p class="hint-inline block"><b>Need FBX</b> (classic Unity/Unreal/Maya workflow)? There's no
+          reliable way to write a correct skinned FBX from the browser — a
+          hand-rolled one would risk silently corrupting your rig, which is
+          worse than not having the button. The one-click path that
+          actually works: export .glb above, open it in free Blender, then
+          <i>File → Export → FBX</i> — that fully preserves bones, skin
+          weights, and animation.</p>
       </div>
     </div>
   </div>
@@ -167,6 +189,7 @@
   <script src="js/vendor/OrbitControls.js"></script>
   <script src="js/vendor/BufferGeometryUtils.js"></script>
   <script src="js/vendor/GLTFExporter.js"></script>
+  <script src="js/vendor/OBJExporter.js"></script>
   <script src="js/vendor/GLTFLoader.js"></script>
   <script src="js/vendor/OBJLoader.js"></script>
   <script src="js/vendor/STLLoader.js"></script>
@@ -174,6 +197,7 @@
   <script src="js/rig-build.js"></script>
   <script src="js/clothing.js"></script>
   <script src="js/hair.js"></script>
+  <script src="js/eyes.js"></script>
   <script src="js/cloth-physics.js"></script>
   <script src="js/auto-rig.js"></script>
   <script src="js/bones-viz.js"></script>
