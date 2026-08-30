@@ -100,8 +100,11 @@ meant to be hand-animated.
     (Neutral/Smile/Frown/Open) pose the jaw and lip width; **Talk** drives
     the jaw with a continuous procedural open/close motion instead of a
     fixed shape, for a placeholder talking animation. Lip color adjustable.
-  - Every item — body, clothing, hair, eyes, imports — is a *layer*: toggle
-    visibility, recolor (where it makes sense), or remove it independently.
+  - Every item — **including the built-in Body itself** — is a *layer*:
+    toggle visibility, recolor (where it makes sense), or remove it
+    independently. Remove Body if you want to work with only your own
+    imported/auto-rigged character; the skeleton (and anything bound to
+    it) keeps working exactly the same without it.
 - **Animate tab**: scrub the timeline, pose the character, tap **+
   Keyframe Here** to record that pose at that time, and repeat at another
   time. **Play** slerps between keyframes for a smooth loopable animation.
@@ -126,6 +129,16 @@ meant to be hand-animated.
   (The export captures the current pose/physics state as a snapshot — the
   hem/hair/blink physics is a viewer-time effect of this app, not something
   baked into the file.)
+
+  Both export buttons show the resulting file size in the toast, and both
+  only include *visible* layers — hide or remove anything you don't want
+  in the file (the default Body included) before exporting. Three things
+  keep exports from ballooning in size: hidden/removed layers are actually
+  excluded (an earlier bug in the vendored OBJ exporter ignored visibility
+  entirely and wrote every vertex coordinate at full float64 precision —
+  both are now patched), and any texture on an imported model is capped at
+  1024px on its longest side, since a single unoptimized 4K PBR texture
+  can re-encode to 10+ MB in a glTF (which stores images as lossless PNG).
 
 ## Project layout
 

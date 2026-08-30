@@ -115,7 +115,9 @@
     material.skinning = true;
 
     const mesh = new THREE.SkinnedMesh(merged, material);
-    mesh.add(rootBone);
+    // rootBone is NOT parented to mesh: the skeleton must keep working
+    // (for clothing/hair/eyes/mouth) even if the body mesh itself is
+    // hidden or removed. The caller adds rootBone to the scene separately.
     const skeleton = new THREE.Skeleton(bones);
     mesh.bind(skeleton);
     mesh.castShadow = true;

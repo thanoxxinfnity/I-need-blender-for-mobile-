@@ -50,6 +50,9 @@
   // ---------- Character + layers ----------
   const character = buildCharacter();
   const characterGroup = new THREE.Group();
+  // The skeleton (rootBone) is added independently of the body mesh, so
+  // clothing/hair/eyes/mouth/imports keep working even if Body is removed.
+  characterGroup.add(character.rootBone);
   characterGroup.add(character.mesh);
   scene.add(characterGroup);
 
@@ -57,7 +60,7 @@
   const nextId = () => 'layer' + (layerSeq++);
   const layers = [{
     id: nextId(), name: 'Body', kind: 'body', object3D: character.mesh,
-    removable: false, colorable: true, material: character.mesh.material,
+    removable: true, colorable: true, material: character.mesh.material,
   }];
   let hairLayer = null;
 
@@ -281,11 +284,26 @@
     });
   }
 
+  function disposeObject3D(root) {
+    root.traverse((node) => {
+      if (node.geometry) node.geometry.dispose();
+      if (node.material) {
+        const mats = Array.isArray(node.material) ? node.material : [node.material];
+        mats.forEach((mat) => {
+          ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'bumpMap', 'alphaMap']
+            .forEach((slot) => { if (mat[slot]) mat[slot].dispose(); });
+          mat.dispose();
+        });
+      }
+    });
+  }
+
   function removeLayer(id) {
     const idx = layers.findIndex((l) => l.id === id);
     if (idx < 0) return;
     const layer = layers[idx];
     if (layer.object3D.parent) layer.object3D.parent.remove(layer.object3D);
+    disposeObject3D(layer.object3D);
     if (layer === hairLayer) hairLayer = null;
     if (layer === eyesLayer) eyesLayer = null;
     if (layer === mouthLayer) mouthLayer = null;
@@ -332,6 +350,7 @@
     });
     if (hairLayer) {
       characterGroup.remove(hairLayer.object3D);
+      disposeObject3D(hairLayer.object3D);
       layers.splice(layers.indexOf(hairLayer), 1);
     }
     characterGroup.add(hairState.group);
@@ -360,6 +379,7 @@
     const head = character.boneByName.head;
     if (eyesLayer) {
       head.remove(eyesLayer.object3D);
+      disposeObject3D(eyesLayer.object3D);
       layers.splice(layers.indexOf(eyesLayer), 1);
     }
     head.add(eyeState.group);
@@ -392,6 +412,7 @@
     const head = character.boneByName.head;
     if (mouthLayer) {
       head.remove(mouthLayer.object3D);
+      disposeObject3D(mouthLayer.object3D);
       layers.splice(layers.indexOf(mouthLayer), 1);
     }
     head.add(mouthState.group);
@@ -458,6 +479,7 @@
     if (!file) return;
     flash('Loading ' + file.name + '…');
     loadModelFile(file).then((obj) => {
+      optimizeImportedTextures(obj, 1024); // caps runaway export size from large source textures
       const baseScale = normalizeImportScale(obj, 1.7);
       obj.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
       const box = new THREE.Box3().setFromObject(obj);
@@ -594,6 +616,11 @@
     flash('Pose loaded');
   });
 
+  function formatBytes(bytes) {
+    if (bytes > 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    return (bytes / 1024).toFixed(0) + ' KB';
+  }
+
   document.getElementById('exportGlb').addEventListener('click', () => {
     try {
       const exporter = new THREE.GLTFExporter();
@@ -610,9 +637,9 @@
           a.click();
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
-          flash(clip ? 'Exported with animation' : 'Exported rigged-character.glb');
+          flash('Exported ' + formatBytes(blob.size) + (clip ? ' with animation' : ''));
         },
-        { binary: true, animations: clip ? [clip] : [] }
+        { binary: true, animations: clip ? [clip] : [], onlyVisible: true }
       );
     } catch (err) {
       console.error(err);
@@ -633,7 +660,7 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      flash('Exported .obj (static mesh, current pose only)');
+      flash('Exported ' + formatBytes(blob.size) + ' .obj (static mesh, current pose only)');
     } catch (err) {
       console.error(err);
       flash('Export failed');

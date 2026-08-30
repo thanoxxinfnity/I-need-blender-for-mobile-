@@ -4,6 +4,14 @@
 
 		parse( object ) {
 
+			// Patched: round to 6 significant decimals instead of full
+			// float64 precision — cuts text size substantially on dense
+			// meshes with no visible quality loss (float32 GPU precision
+			// is ~7 significant digits anyway).
+			function n( v ) {
+				return Math.round( v * 1e6 ) / 1e6;
+			}
+
 			let output = '';
 			let indexVertex = 0;
 			let indexVertexUvs = 0;
@@ -53,7 +61,7 @@
 
 						vertex.applyMatrix4( mesh.matrixWorld ); // transform the vertex to export format
 
-						output += 'v ' + vertex.x + ' ' + vertex.y + ' ' + vertex.z + '\n';
+						output += 'v ' + n( vertex.x ) + ' ' + n( vertex.y ) + ' ' + n( vertex.z ) + '\n';
 
 					}
 
@@ -67,7 +75,7 @@
 						uv.x = uvs.getX( i );
 						uv.y = uvs.getY( i ); // transform the uv to export format
 
-						output += 'vt ' + uv.x + ' ' + uv.y + '\n';
+						output += 'vt ' + n( uv.x ) + ' ' + n( uv.y ) + '\n';
 
 					}
 
@@ -86,7 +94,7 @@
 
 						normal.applyMatrix3( normalMatrixWorld ).normalize(); // transform the normal to export format
 
-						output += 'vn ' + normal.x + ' ' + normal.y + ' ' + normal.z + '\n';
+						output += 'vn ' + n( normal.x ) + ' ' + n( normal.y ) + ' ' + n( normal.z ) + '\n';
 
 					}
 
@@ -161,7 +169,7 @@
 
 						vertex.applyMatrix4( line.matrixWorld ); // transform the vertex to export format
 
-						output += 'v ' + vertex.x + ' ' + vertex.y + ' ' + vertex.z + '\n';
+						output += 'v ' + n( vertex.x ) + ' ' + n( vertex.y ) + ' ' + n( vertex.z ) + '\n';
 
 					}
 
@@ -217,12 +225,12 @@
 
 						vertex.fromBufferAttribute( vertices, i );
 						vertex.applyMatrix4( points.matrixWorld );
-						output += 'v ' + vertex.x + ' ' + vertex.y + ' ' + vertex.z;
+						output += 'v ' + n( vertex.x ) + ' ' + n( vertex.y ) + ' ' + n( vertex.z );
 
 						if ( colors !== undefined ) {
 
 							color.fromBufferAttribute( colors, i );
-							output += ' ' + color.r + ' ' + color.g + ' ' + color.b;
+							output += ' ' + n( color.r ) + ' ' + n( color.g ) + ' ' + n( color.b );
 
 						}
 
@@ -247,6 +255,8 @@
 			}
 
 			object.traverse( function ( child ) {
+
+				if ( child.visible === false ) return;
 
 				if ( child.isMesh === true ) {
 
