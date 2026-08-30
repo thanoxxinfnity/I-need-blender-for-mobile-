@@ -8,8 +8,8 @@ skeleton (spine, arms, legs, real per-finger bones) with visible
 Blender-style bone gizmos, clothing and hair bound to the same rig with
 actual spring physics (garments sway and settle, hair swings with the
 head), blinking eyes, importing and auto-rigging your own character mesh,
-a keyframe animation timeline, and export to the formats real engines and
-tools actually read.
+basic mesh creation and sculpting, a keyframe animation timeline, and
+export to the formats real engines and tools actually read.
 
 ## Run it as a website
 
@@ -105,6 +105,22 @@ meant to be hand-animated.
     independently. Remove Body if you want to work with only your own
     imported/auto-rigged character; the skeleton (and anything bound to
     it) keeps working exactly the same without it.
+- **Create tab** — basic modeling, not a Blender-equivalent mesh editor:
+  - *Add primitive*: Box, Sphere, Cylinder, Cone, Torus, or Plane — a new
+    object dropped in front of the character, ready to shape and texture.
+  - Tap **✏️ Edit** on any layer (a primitive, an import, or the body/
+    clothing/hair itself) to select it here. Position/rotation/scale
+    sliders move the whole object and work on anything. **Texture**
+    uploads an image file and applies it as the object's map (color
+    picker still works alongside it); **Sculpt** lets you drag directly on
+    the object to push or pull its surface with a falloff brush — a real
+    vertex edit that survives export, not a shader effect.
+  - Sculpt only works on non-rigged objects (primitives and plain
+    imports): raycasting against a skinned mesh in three.js hits its
+    unposed bind pose, not what's on screen, so touch coordinates would
+    land in the wrong place on the body/clothing/an auto-rigged import.
+    Texture, color, and transform still work on those — sculpting just
+    isn't offered for them (the button explains why if you try).
 - **Animate tab**: scrub the timeline, pose the character, tap **+
   Keyframe Here** to record that pose at that time, and repeat at another
   time. **Play** slerps between keyframes for a smooth loopable animation.
@@ -152,7 +168,9 @@ meant to be hand-animated.
 - `js/eyes.js` — sclera/iris/pupil + eyelid blink simulation
 - `js/mouth.js` — lips + cavity, expression presets, and a procedural talk animation
 - `js/auto-rig.js` — binds an arbitrary imported mesh onto the skeleton by nearest-bone weighting
-- `js/importer.js` — loads `.glb`/`.gltf`/`.obj`/`.stl` files
+- `js/importer.js` — loads `.glb`/`.gltf`/`.obj`/`.stl` files, downscales oversized textures
+- `js/primitives.js` — box/sphere/cylinder/cone/torus/plane mesh generators
+- `js/sculpt.js` — the push/pull vertex-displacement brush
 - `js/bones-viz.js` — the Blender-style bone gizmo overlay
 - `js/animation.js` — whole-pose keyframes + slerp playback + `AnimationClip` export
 - `js/app.js` — scene setup, touch controls, layers registry, UI wiring, export
@@ -180,8 +198,10 @@ export.
 - Auto-rig weights an imported mesh by distance to the nearest 1-2 bones;
   it doesn't hand-paint weights or account for mesh topology, so unusual
   proportions may need manual touch-up in Blender after export.
-- No mesh-editing (sculpt, extrude, subdivide) — this is a rigging and
-  posing tool, not a modeler.
+- Modeling is intentionally basic: primitives + a single push/pull sculpt
+  brush. No extrude, loop cuts, boolean ops, retopology, multi-resolution
+  sculpting, or UV editing — this is a rigging tool with just enough
+  modeling to make and shape simple props, not a modeler.
 - The Android build is debug-signed and uses Capacitor's default icon —
   fine for sideloading, not yet Play-Store-ready.
 

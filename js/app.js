@@ -274,6 +274,11 @@
         row.appendChild(color);
       }
 
+      const edit = document.createElement('button');
+      edit.textContent = '✏️ Edit';
+      edit.addEventListener('click', () => selectActiveLayer(layer));
+      row.appendChild(edit);
+
       if (layer.removable) {
         const rm = document.createElement('button');
         rm.textContent = 'Remove';
@@ -535,6 +540,171 @@
     renderLayers();
     flash('Attached to ' + labelFor(boneName) + ' as a rigid prop');
   });
+
+  // ---------- Create: primitives, transform, texture, sculpt ----------
+  let activeLayer = null;
+
+  document.querySelectorAll('[data-primitive]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const kind = btn.dataset.primitive;
+      const { mesh, label } = buildPrimitive(kind);
+      mesh.position.set(0, 1.0, 0.55); // in front of the character, easy to find
+      characterGroup.add(mesh);
+      const layer = {
+        id: nextId(), name: label, kind: 'primitive', object3D: mesh,
+        removable: true, colorable: true, material: mesh.material,
+      };
+      layers.push(layer);
+      renderLayers();
+      selectActiveLayer(layer);
+      flash(label + ' added — edit it below');
+    });
+  });
+
+  const editingNameEl = document.getElementById('editingName');
+  const editControls = document.getElementById('editControls');
+  const objPosX = document.getElementById('objPosX');
+  const objPosY = document.getElementById('objPosY');
+  const objPosZ = document.getElementById('objPosZ');
+  const objRotY = document.getElementById('objRotY');
+  const objScale = document.getElementById('objScale');
+  const objColor = document.getElementById('objColor');
+
+  function isSculptable(layer) {
+    let ok = true;
+    layer.object3D.traverse((n) => { if (n.isSkinnedMesh) ok = false; });
+    return ok;
+  }
+
+  function selectActiveLayer(layer) {
+    activeLayer = layer;
+    editingNameEl.textContent = '— ' + layer.name;
+    editControls.style.display = '';
+    objPosX.value = layer.object3D.position.x * 100;
+    objPosY.value = layer.object3D.position.y * 100;
+    objPosZ.value = layer.object3D.position.z * 100;
+    objRotY.value = THREE.MathUtils.radToDeg(layer.object3D.rotation.y);
+    objScale.value = layer.object3D.scale.x * 100;
+    objPosXVal.textContent = objPosX.value;
+    objPosYVal.textContent = objPosY.value;
+    objPosZVal.textContent = objPosZ.value;
+    objRotYVal.textContent = Math.round(objRotY.value) + '°';
+    objScaleVal.textContent = Math.round(objScale.value) + '%';
+    if (layer.material && layer.material.color) objColor.value = '#' + layer.material.color.getHexString();
+    stopSculpt();
+    setTab('create');
+  }
+
+  const objPosXVal = document.getElementById('objPosXVal');
+  const objPosYVal = document.getElementById('objPosYVal');
+  const objPosZVal = document.getElementById('objPosZVal');
+  const objRotYVal = document.getElementById('objRotYVal');
+  const objScaleVal = document.getElementById('objScaleVal');
+
+  objPosX.addEventListener('input', () => { if (!activeLayer) return; activeLayer.object3D.position.x = objPosX.value / 100; objPosXVal.textContent = objPosX.value; });
+  objPosY.addEventListener('input', () => { if (!activeLayer) return; activeLayer.object3D.position.y = objPosY.value / 100; objPosYVal.textContent = objPosY.value; });
+  objPosZ.addEventListener('input', () => { if (!activeLayer) return; activeLayer.object3D.position.z = objPosZ.value / 100; objPosZVal.textContent = objPosZ.value; });
+  objRotY.addEventListener('input', () => {
+    if (!activeLayer) return;
+    activeLayer.object3D.rotation.y = THREE.MathUtils.degToRad(parseFloat(objRotY.value));
+    objRotYVal.textContent = objRotY.value + '°';
+  });
+  objScale.addEventListener('input', () => {
+    if (!activeLayer) return;
+    activeLayer.object3D.scale.setScalar(objScale.value / 100);
+    objScaleVal.textContent = objScale.value + '%';
+  });
+
+  function forEachMaterial(layer, fn) {
+    layer.object3D.traverse((n) => {
+      if (!n.isMesh || !n.material) return;
+      (Array.isArray(n.material) ? n.material : [n.material]).forEach(fn);
+    });
+  }
+
+  objColor.addEventListener('input', () => {
+    if (!activeLayer) return;
+    forEachMaterial(activeLayer, (mat) => { if (mat.color) mat.color.set(objColor.value); });
+  });
+
+  document.getElementById('objTexture').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file || !activeLayer) return;
+    const url = URL.createObjectURL(file);
+    new THREE.TextureLoader().load(url, (texture) => {
+      texture.encoding = THREE.sRGBEncoding;
+      forEachMaterial(activeLayer, (mat) => { mat.map = texture; mat.needsUpdate = true; });
+      URL.revokeObjectURL(url);
+      flash('Texture applied');
+    });
+    e.target.value = '';
+  });
+
+  document.getElementById('clearTexture').addEventListener('click', () => {
+    if (!activeLayer) return;
+    forEachMaterial(activeLayer, (mat) => { mat.map = null; mat.needsUpdate = true; });
+  });
+
+  // ---- Sculpt ----
+  let sculptMode = false;
+  let sculptPull = true;
+  const brushSize = document.getElementById('brushSize');
+  const brushStrength = document.getElementById('brushStrength');
+  const brushSizeVal = document.getElementById('brushSizeVal');
+  const brushStrengthVal = document.getElementById('brushStrengthVal');
+  const sculptBtn = document.getElementById('toggleSculpt');
+
+  brushSize.addEventListener('input', () => { brushSizeVal.textContent = (brushSize.value / 100).toFixed(2); });
+  brushStrength.addEventListener('input', () => { brushStrengthVal.textContent = (brushStrength.value / 1000).toFixed(3); });
+
+  document.querySelectorAll('[data-sculptdir]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sculptPull = btn.dataset.sculptdir === 'pull';
+      document.querySelectorAll('[data-sculptdir]').forEach((b) => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  function stopSculpt() {
+    sculptMode = false;
+    controls.enabled = true;
+    sculptBtn.textContent = '🖌 Sculpt: Off';
+  }
+
+  sculptBtn.addEventListener('click', () => {
+    if (!activeLayer) { flash('Select an object first'); return; }
+    if (!sculptMode && !isSculptable(activeLayer)) {
+      flash('Can\'t sculpt a rigged mesh — try a primitive or plain import');
+      return;
+    }
+    sculptMode = !sculptMode;
+    controls.enabled = !sculptMode;
+    sculptBtn.textContent = sculptMode ? '🖌 Sculpt: ON (drag the object)' : '🖌 Sculpt: Off';
+  });
+
+  document.getElementById('deselectObj').addEventListener('click', () => {
+    activeLayer = null;
+    stopSculpt();
+    editingNameEl.textContent = '(nothing selected — tap Edit on a layer)';
+    editControls.style.display = 'none';
+  });
+
+  let sculptDragging = false;
+  const sculptRaycaster = new THREE.Raycaster();
+  function sculptAt(clientX, clientY) {
+    if (!sculptMode || !activeLayer) return;
+    const rect = dom.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+    sculptRaycaster.setFromCamera(ndc, camera);
+    const hits = sculptRaycaster.intersectObject(activeLayer.object3D, true);
+    if (!hits.length || !hits[0].object.isMesh) return;
+    applySculpt(hits[0].object, hits[0].point, brushSize.value / 100, brushStrength.value / 1000, sculptPull);
+  }
+  dom.addEventListener('pointerdown', (e) => { if (sculptMode) { sculptDragging = true; sculptAt(e.clientX, e.clientY); } });
+  dom.addEventListener('pointermove', (e) => { if (sculptMode && sculptDragging) sculptAt(e.clientX, e.clientY); });
+  window.addEventListener('pointerup', () => { sculptDragging = false; });
 
   renderLayers();
 

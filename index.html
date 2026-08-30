@@ -34,6 +34,7 @@
         <button class="tab-btn" data-tab="pose">🎚 Rotate</button>
         <button class="tab-btn" data-tab="presets">✋ Presets</button>
         <button class="tab-btn" data-tab="layers">👕 Layers</button>
+        <button class="tab-btn" data-tab="create">🧱 Create</button>
         <button class="tab-btn" data-tab="animate">▶ Animate</button>
         <button class="tab-btn" data-tab="file">💾 File</button>
       </div>
@@ -161,6 +162,56 @@
         <div id="layersList"></div>
       </div>
 
+      <div class="tab-panel" id="tab-create">
+        <div class="section-title">Add primitive <span class="hint-inline">a new object to shape, texture, and pose props from</span></div>
+        <div class="row-btns">
+          <button data-primitive="box">◻ Box</button>
+          <button data-primitive="sphere">◯ Sphere</button>
+          <button data-primitive="cylinder">▭ Cylinder</button>
+        </div>
+        <div class="row-btns">
+          <button data-primitive="cone">▲ Cone</button>
+          <button data-primitive="torus">◎ Torus</button>
+          <button data-primitive="plane">▬ Plane</button>
+        </div>
+
+        <div class="section-title">Editing <span id="editingName" class="hint-inline">(nothing selected — tap Edit on a layer)</span></div>
+
+        <div id="editControls" style="display:none">
+          <p class="hint-inline block">Position, rotation, and scale move the whole object; they work on
+            any layer. Texture and Sculpt only work on non-rigged objects
+            (primitives and plain imports) — a skinned/rigged mesh can
+            still be recolored and textured, just not sculpted here.</p>
+
+          <div class="slider-row"><label style="width:20px">X</label><input type="range" id="objPosX" min="-100" max="100" value="0"><span id="objPosXVal">0</span></div>
+          <div class="slider-row"><label style="width:20px">Y</label><input type="range" id="objPosY" min="-100" max="200" value="100"><span id="objPosYVal">0</span></div>
+          <div class="slider-row"><label style="width:20px">Z</label><input type="range" id="objPosZ" min="-100" max="100" value="0"><span id="objPosZVal">0</span></div>
+          <div class="slider-row"><label style="width:20px">↻</label><input type="range" id="objRotY" min="-180" max="180" value="0"><span id="objRotYVal">0°</span></div>
+          <div class="slider-row"><label style="width:20px">⤢</label><input type="range" id="objScale" min="10" max="400" value="100"><span id="objScaleVal">100%</span></div>
+
+          <div class="section-title">Material</div>
+          <div class="row-btns">
+            <span class="color-label">Color <input type="color" id="objColor" value="#8fb3ff"></span>
+          </div>
+          <input type="file" id="objTexture" accept="image/*" />
+          <div class="row-btns">
+            <button id="clearTexture">Clear Texture</button>
+          </div>
+
+          <div class="section-title">Sculpt <span class="hint-inline">drag on the object to push/pull its surface</span></div>
+          <div class="slider-row"><label style="width:56px">Brush</label><input type="range" id="brushSize" min="2" max="30" value="8"><span id="brushSizeVal">0.08</span></div>
+          <div class="slider-row"><label style="width:56px">Strength</label><input type="range" id="brushStrength" min="1" max="30" value="8"><span id="brushStrengthVal">0.008</span></div>
+          <div class="side-toggle">
+            <button data-sculptdir="pull" class="active">Pull Out</button>
+            <button data-sculptdir="push">Push In</button>
+          </div>
+          <div class="row-btns">
+            <button id="toggleSculpt">🖌 Sculpt: Off</button>
+            <button id="deselectObj">Deselect</button>
+          </div>
+        </div>
+      </div>
+
       <div class="tab-panel" id="tab-animate">
         <div class="section-title">Timeline</div>
         <div class="slider-row">
@@ -215,6 +266,8 @@
   <script src="js/hair.js"></script>
   <script src="js/eyes.js"></script>
   <script src="js/mouth.js"></script>
+  <script src="js/primitives.js"></script>
+  <script src="js/sculpt.js"></script>
   <script src="js/cloth-physics.js"></script>
   <script src="js/auto-rig.js"></script>
   <script src="js/bones-viz.js"></script>
