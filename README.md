@@ -82,7 +82,11 @@ posable bone list since they aren't meant to be hand-animated.
     the scalp, so hair swings when the head moves and settles afterward —
     not a static, rigidly-attached mesh.
   - *Import*: bring in your own model — `.glb`, `.gltf`, `.obj`, or `.stl`
-    (e.g. a character body you generated elsewhere) — then either:
+    (e.g. a character body you generated elsewhere). The file picker is
+    deliberately unrestricted (no file-type filter) because Android's
+    picker often hides these formats under "Recent" when a filter is set,
+    since it doesn't recognize their MIME type — browse to wherever the
+    file actually is (Downloads, etc.) and pick it directly. Then either:
     - **Auto-Rig to Skeleton**: binds the *entire* imported mesh onto this
       skeleton by nearest-bone-segment weighting, so your own character
       becomes fully posable from the Bones tab, just like the built-in

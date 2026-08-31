@@ -136,7 +136,11 @@
         </div>
 
         <div class="section-title">Import your own model <span class="hint-inline">.glb · .gltf · .obj · .stl</span></div>
-        <input type="file" id="importFile" accept=".glb,.gltf,.obj,.stl" />
+        <input type="file" id="importFile" />
+        <p class="hint-inline block">Android's file picker often hides .glb/.gltf/.obj/.stl files under
+          "Recent" because it doesn't recognize those file types — tap
+          <b>Downloads</b> (or wherever the file actually is) in the picker's
+          side menu instead of trusting the default view.</p>
         <div id="importControls" style="display:none">
           <div class="slider-row" style="margin-top:10px">
             <label style="width:56px">Scale</label><input type="range" id="importScale" min="10" max="300" value="100"><span id="importScaleVal">100%</span>
