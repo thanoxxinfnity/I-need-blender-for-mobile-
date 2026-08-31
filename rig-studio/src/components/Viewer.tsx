@@ -92,11 +92,30 @@ export default function Viewer() {
           </Html>
         }
       >
-        {(!skinned || !riggedGroup) && <ModelLoader key={modelKey} url={modelUrl} />}
+        {modelUrl && (!skinned || !riggedGroup) && <ModelLoader key={modelKey} url={modelUrl} />}
         {skinned && riggedGroup && <primitive object={riggedGroup} />}
         {mode === 'edit' && !skinned && <Skeleton3D />}
         {mode === 'pose' && skinned && <SkeletonHelperView />}
       </Suspense>
+      {!modelUrl && (
+        <Html center>
+          <div
+            style={{
+              color: '#cfcfd8',
+              fontFamily: 'sans-serif',
+              textAlign: 'center',
+              width: 260,
+              lineHeight: 1.5,
+            }}
+          >
+            <div style={{ fontSize: 32, marginBottom: 8 }}>🦴</div>
+            <div style={{ fontWeight: 600, marginBottom: 4 }}>No model loaded</div>
+            <div style={{ fontSize: 13, opacity: 0.8 }}>
+              Tap “📂 Load Model” above and pick a .glb or .gltf file to start rigging it.
+            </div>
+          </div>
+        </Html>
+      )}
       <Grid
         position={[0, floorY, 0]}
         args={[gridSize, gridSize]}

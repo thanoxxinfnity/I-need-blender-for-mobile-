@@ -6,3 +6,5 @@ dist-apk
 .DS_Store
 .env
 *.apk
+public/models/*.glb
+!public/models/.gitkeep

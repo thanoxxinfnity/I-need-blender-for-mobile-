@@ -11,7 +11,7 @@ interface RigState {
   hoveredId: string | null;
   mode: Mode;
   bounds: MeshBounds | null;
-  modelUrl: string;
+  modelUrl: string | null;
   modelName: string;
   modelKey: number;
   isDragging: boolean;
@@ -44,8 +44,8 @@ export const useRigStore = create<RigState>((set, get) => ({
   hoveredId: null,
   mode: 'view',
   bounds: null,
-  modelUrl: '/models/sample.glb',
-  modelName: 'sample.glb',
+  modelUrl: null,
+  modelName: '',
   modelKey: 0,
   isDragging: false,
   skinned: false,

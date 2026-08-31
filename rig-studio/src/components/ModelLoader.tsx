@@ -45,5 +45,3 @@ export default function ModelLoader({ url }: Props) {
 
   return <primitive object={scene} />;
 }
-
-useGLTF.preload('/models/sample.glb');
