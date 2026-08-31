@@ -142,11 +142,22 @@
           <b>Downloads</b> (or wherever the file actually is) in the picker's
           side menu instead of trusting the default view.</p>
         <div id="importControls" style="display:none">
+          <p class="hint-inline block">The model is auto-centered and grounded on import. If it still looks
+            offset, or lying on its side (some tools export sideways/
+            upside-down), use these to line it up before rigging — this
+            <i>is</i> the bind pose, so get it standing where the skeleton
+            stands first:</p>
           <div class="slider-row" style="margin-top:10px">
             <label style="width:56px">Scale</label><input type="range" id="importScale" min="10" max="300" value="100"><span id="importScaleVal">100%</span>
           </div>
-          <div class="slider-row">
-            <label style="width:56px">Height</label><input type="range" id="importOffsetY" min="-100" max="100" value="0"><span id="importOffsetYVal">0</span>
+          <div class="slider-row"><label style="width:56px">X</label><input type="range" id="importPosX" min="-100" max="100" value="0"><span id="importPosXVal">0</span></div>
+          <div class="slider-row"><label style="width:56px">Height</label><input type="range" id="importOffsetY" min="-100" max="100" value="0"><span id="importOffsetYVal">0</span></div>
+          <div class="slider-row"><label style="width:56px">Z</label><input type="range" id="importPosZ" min="-100" max="100" value="0"><span id="importPosZVal">0</span></div>
+          <div class="slider-row"><label style="width:56px">Tilt X</label><input type="range" id="importRotX" min="-180" max="180" value="0"><span id="importRotXVal">0°</span></div>
+          <div class="slider-row"><label style="width:56px">Turn Y</label><input type="range" id="importRotY" min="-180" max="180" value="0"><span id="importRotYVal">0°</span></div>
+          <div class="slider-row"><label style="width:56px">Tilt Z</label><input type="range" id="importRotZ" min="-180" max="180" value="0"><span id="importRotZVal">0°</span></div>
+          <div class="row-btns">
+            <button id="reCenterImportBtn">🎯 Re-Center &amp; Ground</button>
           </div>
           <div class="row-btns">
             <button id="autoRigBtn">🦴 Auto-Rig to Skeleton</button>

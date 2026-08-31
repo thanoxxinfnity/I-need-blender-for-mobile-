@@ -86,13 +86,23 @@ posable bone list since they aren't meant to be hand-animated.
     deliberately unrestricted (no file-type filter) because Android's
     picker often hides these formats under "Recent" when a filter is set,
     since it doesn't recognize their MIME type — browse to wherever the
-    file actually is (Downloads, etc.) and pick it directly. Then either:
+    file actually is (Downloads, etc.) and pick it directly. It's
+    automatically centered and grounded on import (some tools export a
+    model whose own geometry isn't centered on its origin, which otherwise
+    makes it appear off to the side once it's in the scene) — if it still
+    looks wrong, or is lying on its side (some export sideways/upside-down
+    by default), the Scale/Position/Tilt sliders re-center and re-ground
+    it after every change, so getting it standing where the skeleton
+    stands is mostly just nudging Tilt until it's upright. **Re-Center &
+    Ground** snaps the manual X/Y/Z nudges back to zero. Then either:
     - **Auto-Rig to Skeleton**: binds the *entire* imported mesh onto this
       skeleton by nearest-bone-segment weighting, so your own character
       becomes fully posable from the Bones tab, just like the built-in
-      body. Scale/height sliders let you line it up with the rig first
-      (do this while the rig is in T-pose, matching how the skeleton's
-      rest pose is defined).
+      body — and automatically hides the built-in Body so the two don't
+      render on top of each other (toggle it back on from the Layers list
+      if you did want both). Line the model up with the rig first (do
+      this while the rig is in T-pose, matching how the skeleton's rest
+      pose is defined) since the current transform becomes the bind pose.
     - **Attach as Clothing**: binds the mesh to the skeleton like Auto-Rig,
       *and* blends extra weight from its lowest vertices onto the nearest
       hem/cuff dangler bone — so a shirt or pants mesh you modeled

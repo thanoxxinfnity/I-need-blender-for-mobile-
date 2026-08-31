@@ -478,19 +478,64 @@
 
   const importControls = document.getElementById('importControls');
   const importScale = document.getElementById('importScale');
+  const importPosX = document.getElementById('importPosX');
   const importOffsetY = document.getElementById('importOffsetY');
-  const importScaleVal = document.getElementById('importScaleVal');
-  const importOffsetYVal = document.getElementById('importOffsetYVal');
-  let pendingImport = null; // { object3D, layer, baseScale, baseY }
+  const importPosZ = document.getElementById('importPosZ');
+  const importRotX = document.getElementById('importRotX');
+  const importRotY = document.getElementById('importRotY');
+  const importRotZ = document.getElementById('importRotZ');
+  const importSliders = {
+    importScale: document.getElementById('importScaleVal'),
+    importPosX: document.getElementById('importPosXVal'),
+    importOffsetY: document.getElementById('importOffsetYVal'),
+    importPosZ: document.getElementById('importPosZVal'),
+    importRotX: document.getElementById('importRotXVal'),
+    importRotY: document.getElementById('importRotYVal'),
+    importRotZ: document.getElementById('importRotZVal'),
+  };
+  let pendingImport = null; // { object3D, layer, baseScale }
 
+  // Re-centers/grounds the object at its CURRENT scale+rotation (both change
+  // its bounding box), then adds whatever manual X/Y/Z nudge is dialed in.
+  // Recomputing this on every slider change — not just once at import — is
+  // what keeps an off-center source model's own geometry pivot from making
+  // it appear to drift sideways whenever scale or rotation is adjusted.
   function applyPendingImportTransform() {
     if (!pendingImport) return;
-    const s = pendingImport.baseScale * (parseFloat(importScale.value) / 100);
-    pendingImport.object3D.scale.setScalar(s);
-    pendingImport.object3D.position.y = pendingImport.baseY + parseFloat(importOffsetY.value) / 100;
+    const obj = pendingImport.object3D;
+    const scale = pendingImport.baseScale * (parseFloat(importScale.value) / 100);
+    obj.scale.setScalar(scale);
+    obj.rotation.set(
+      THREE.MathUtils.degToRad(parseFloat(importRotX.value)),
+      THREE.MathUtils.degToRad(parseFloat(importRotY.value)),
+      THREE.MathUtils.degToRad(parseFloat(importRotZ.value))
+    );
+    obj.position.set(0, 0, 0);
+    obj.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(obj);
+    const center = box.getCenter(new THREE.Vector3());
+    obj.position.set(
+      -center.x + parseFloat(importPosX.value) / 100,
+      -box.min.y + parseFloat(importOffsetY.value) / 100,
+      -center.z + parseFloat(importPosZ.value) / 100
+    );
   }
-  importScale.addEventListener('input', () => { importScaleVal.textContent = importScale.value + '%'; applyPendingImportTransform(); });
-  importOffsetY.addEventListener('input', () => { importOffsetYVal.textContent = importOffsetY.value; applyPendingImportTransform(); });
+  [importScale, importPosX, importOffsetY, importPosZ, importRotX, importRotY, importRotZ].forEach((slider) => {
+    slider.addEventListener('input', () => {
+      const suffix = slider === importScale ? '%' : (slider === importRotX || slider === importRotY || slider === importRotZ ? '°' : '');
+      importSliders[slider.id].textContent = slider.value + suffix;
+      applyPendingImportTransform();
+    });
+  });
+
+  document.getElementById('reCenterImportBtn').addEventListener('click', () => {
+    if (!pendingImport) return;
+    importPosX.value = 0; importSliders.importPosX.textContent = '0';
+    importOffsetY.value = 0; importSliders.importOffsetY.textContent = '0';
+    importPosZ.value = 0; importSliders.importPosZ.textContent = '0';
+    applyPendingImportTransform();
+    flash('Re-centered and grounded');
+  });
 
   document.getElementById('importFile').addEventListener('change', (e) => {
     const file = e.target.files[0];
@@ -500,21 +545,23 @@
       optimizeImportedTextures(obj, 1024); // caps runaway export size from large source textures
       const baseScale = normalizeImportScale(obj, 1.7);
       obj.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
-      const box = new THREE.Box3().setFromObject(obj);
-      const baseY = -box.min.y;
-      obj.position.y = baseY;
       characterGroup.add(obj);
       const layer = {
         id: nextId(), name: file.name.replace(/\.[^.]+$/, ''), kind: 'import', object3D: obj,
         removable: true, colorable: false, material: null,
       };
       layers.push(layer);
-      pendingImport = { object3D: obj, layer, baseScale, baseY };
-      importScale.value = 100; importScaleVal.textContent = '100%';
-      importOffsetY.value = 0; importOffsetYVal.textContent = '0';
+      pendingImport = { object3D: obj, layer, baseScale };
+      importScale.value = 100;
+      [importPosX, importOffsetY, importPosZ, importRotX, importRotY, importRotZ].forEach((s) => { s.value = 0; });
+      Object.entries(importSliders).forEach(([id, el]) => {
+        const slider = document.getElementById(id);
+        el.textContent = slider.value + (id === 'importScale' ? '%' : (id.startsWith('importRot') ? '°' : ''));
+      });
+      applyPendingImportTransform(); // auto-center + ground immediately
       importControls.style.display = '';
       renderLayers();
-      flash('Imported — scale it to match, then Auto-Rig or Attach');
+      flash('Imported and centered — adjust if needed, then Auto-Rig or Attach');
     }).catch((err) => {
       console.error(err);
       flash('Import failed: ' + err.message);
@@ -522,7 +569,7 @@
     e.target.value = '';
   });
 
-  function finishPendingImportAsSkinned(skinFn, nameSuffix, successMsg) {
+  function finishPendingImportAsSkinned(skinFn, nameSuffix, successMsg, hideBody) {
     if (!pendingImport) { flash('Import a model first'); return; }
     try {
       const skinned = skinFn(pendingImport.object3D, character);
@@ -530,10 +577,18 @@
       characterGroup.add(skinned);
       pendingImport.layer.object3D = skinned;
       pendingImport.layer.name += nameSuffix;
+      let msg = successMsg;
+      if (hideBody) {
+        const bodyLayer = layers.find((l) => l.kind === 'body');
+        if (bodyLayer && bodyLayer.object3D.visible) {
+          bodyLayer.object3D.visible = false;
+          msg += ' — hid the default Body so they don\'t overlap (toggle it back on in Layers if you want it)';
+        }
+      }
       renderLayers();
       importControls.style.display = 'none';
       pendingImport = null;
-      flash(successMsg);
+      flash(msg);
     } catch (err) {
       console.error(err);
       flash('Failed: ' + err.message);
@@ -544,7 +599,8 @@
     finishPendingImportAsSkinned(
       (obj, char) => autoRigObject(obj, char),
       ' (rigged)',
-      'Auto-rigged to the skeleton — pose it from the Bones tab'
+      'Auto-rigged to the skeleton — pose it from the Bones tab',
+      true
     );
   });
 
