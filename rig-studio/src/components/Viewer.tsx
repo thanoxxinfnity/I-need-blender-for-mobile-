@@ -1,10 +1,10 @@
-import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, Grid, Html } from '@react-three/drei';
-import * as THREE from 'three';
 import { useRigStore } from '../store/rigStore';
 import ModelLoader from './ModelLoader';
 import Skeleton3D from './Skeleton3D';
+import PosedSkeleton from './PosedSkeleton';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 
 function CameraRig() {
@@ -45,18 +45,6 @@ function CameraRig() {
   );
 }
 
-function SkeletonHelperView() {
-  const riggedGroup = useRigStore((s) => s.riggedGroup);
-  const helper = useMemo(() => {
-    if (!riggedGroup) return null;
-    const h = new THREE.SkeletonHelper(riggedGroup);
-    (h.material as THREE.LineBasicMaterial).linewidth = 2;
-    return h;
-  }, [riggedGroup]);
-  if (!helper) return null;
-  return <primitive object={helper} />;
-}
-
 export default function Viewer() {
   const modelUrl = useRigStore((s) => s.modelUrl);
   const modelKey = useRigStore((s) => s.modelKey);
@@ -95,7 +83,7 @@ export default function Viewer() {
         {modelUrl && (!skinned || !riggedGroup) && <ModelLoader key={modelKey} url={modelUrl} />}
         {skinned && riggedGroup && <primitive object={riggedGroup} />}
         {mode === 'edit' && !skinned && <Skeleton3D />}
-        {mode === 'pose' && skinned && <SkeletonHelperView />}
+        {mode === 'pose' && skinned && <PosedSkeleton />}
       </Suspense>
       {!modelUrl && (
         <Html center>

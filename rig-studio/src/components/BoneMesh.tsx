@@ -1,30 +1,6 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
-
-/** Unit-length Blender-style bone shape: pyramid base -> waist -> tip, along +Y. */
-function makeUnitBoneGeometry() {
-  const w = 0.09;
-  const waistY = 0.12;
-  const verts = new Float32Array([
-    0, 0, 0, // 0 base
-    0, 1, 0, // 1 tip
-    w, waistY, 0, // 2
-    0, waistY, w, // 3
-    -w, waistY, 0, // 4
-    0, waistY, -w, // 5
-  ]);
-  const idx = [
-    0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 2,
-    1, 3, 2, 1, 4, 3, 1, 5, 4, 1, 2, 5,
-  ];
-  const geom = new THREE.BufferGeometry();
-  geom.setAttribute('position', new THREE.BufferAttribute(verts, 3));
-  geom.setIndex(idx);
-  geom.computeVertexNormals();
-  return geom;
-}
-
-const unitGeom = makeUnitBoneGeometry();
+import { BONE_UP, UNIT_BONE_GEOMETRY, boneWidth } from './boneGeometry';
 
 interface Props {
   from: [number, number, number];
@@ -40,17 +16,14 @@ export default function BoneMesh({ from, to, color, selected, minWidth }: Props)
     const b = new THREE.Vector3(...to);
     const dir = b.clone().sub(a);
     const length = Math.max(dir.length(), 1e-5);
-    const quat = new THREE.Quaternion().setFromUnitVectors(
-      new THREE.Vector3(0, 1, 0),
-      dir.clone().normalize(),
-    );
-    const width = THREE.MathUtils.clamp(length * 0.22, minWidth * 0.6, minWidth * 3);
+    const quat = new THREE.Quaternion().setFromUnitVectors(BONE_UP, dir.clone().normalize());
+    const width = boneWidth(length, minWidth);
     return { position: a, quaternion: quat, scale: new THREE.Vector3(width, length, width) };
   }, [from, to, minWidth]);
 
   return (
     <mesh
-      geometry={unitGeom}
+      geometry={UNIT_BONE_GEOMETRY}
       position={position}
       quaternion={quaternion}
       scale={scale}

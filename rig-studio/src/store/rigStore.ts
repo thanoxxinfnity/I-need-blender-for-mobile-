@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import * as THREE from 'three';
 import { HUMANOID_TEMPLATE } from '../data/humanoidTemplate';
 import { autoFitPositions } from '../utils/autoFit';
+import { autoRigFromMesh } from '../utils/autoRig';
 import type { MeshBounds, Mode, Vec3 } from '../types';
 
 interface RigState {
@@ -72,10 +73,19 @@ export const useRigStore = create<RigState>((set, get) => ({
   setMeshObject: (obj) => set({ meshObject: obj }),
 
   autoFit: () => {
-    const { template, bounds } = get();
+    const { template, bounds, meshObject } = get();
     if (!bounds) return;
+    let positions: Record<string, Vec3>;
+    try {
+      positions = meshObject
+        ? autoRigFromMesh(meshObject, template, bounds)
+        : autoFitPositions(template, bounds);
+    } catch (err) {
+      console.error('Auto-rig failed, falling back to proportional fit', err);
+      positions = autoFitPositions(template, bounds);
+    }
     set({
-      positions: autoFitPositions(template, bounds),
+      positions,
       skinned: false,
       skeletonBones: null,
       riggedGroup: null,

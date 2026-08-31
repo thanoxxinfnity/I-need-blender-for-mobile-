@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { BoneDef, Vec3 } from '../types';
+import { bakeMeshToWorld } from './geometryBake';
 
 export interface BindResult {
   group: THREE.Group;
@@ -154,9 +155,9 @@ export function bindSkin(sourceRoot: THREE.Object3D, template: BoneDef[], positi
   sourceRoot.traverse((child) => {
     const mesh = child as THREE.Mesh;
     if (!(mesh as THREE.Mesh).isMesh) return;
-    const srcGeom = mesh.geometry;
-    const geometry = srcGeom.clone();
-    geometry.applyMatrix4(mesh.matrixWorld);
+    // Bake the mesh exactly as rendered — for a model that already has a
+    // skeleton that means applying it, not just the node transform.
+    const geometry = bakeMeshToWorld(mesh);
     computeSkinAttributes(geometry, segments, boneIndex);
 
     const material = mesh.material;
