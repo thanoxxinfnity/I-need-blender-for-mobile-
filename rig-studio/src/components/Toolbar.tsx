@@ -20,10 +20,14 @@ export default function Toolbar({ onToggleSidebar }: { onToggleSidebar: () => vo
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    if (!/\.(glb|gltf)$/i.test(file.name)) {
+      alert(`"${file.name}" doesn't look like a .glb or .gltf file. Pick a 3D model in one of those formats.`);
+      return;
+    }
     const url = URL.createObjectURL(file);
     useRigStore.getState().loadModel(url, file.name);
-    e.target.value = '';
   };
 
   const goToMode = (m: Mode) => {
@@ -120,7 +124,7 @@ export default function Toolbar({ onToggleSidebar }: { onToggleSidebar: () => vo
         >
           ⬇ Export GLB
         </button>
-        <input ref={fileRef} type="file" accept=".glb,.gltf" hidden onChange={onFile} />
+        <input ref={fileRef} type="file" accept="*/*" hidden onChange={onFile} />
       </div>
       <div className="toolbar-filename mobile-hide">{modelName}</div>
     </div>
