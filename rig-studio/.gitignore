@@ -1,0 +1,8 @@
+node_modules
+dist
+dist-ssr
+dist-apk
+*.local
+.DS_Store
+.env
+*.apk
