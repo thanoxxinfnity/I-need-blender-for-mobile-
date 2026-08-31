@@ -49,9 +49,31 @@ export default function Toolbar({ onToggleSidebar }: { onToggleSidebar: () => vo
 
   const doExport = () => {
     const state = useRigStore.getState();
-    if (!state.riggedGroup) return;
+    if (!state.bounds) return;
+
+    let group = state.riggedGroup;
+    if (!group) {
+      // Not bound yet: bind automatically so Export always works in one tap.
+      if (!state.meshObject || Object.keys(state.positions).length === 0) {
+        alert('Load a model first, then adjust the joints (Edit Joints tab) before exporting.');
+        return;
+      }
+      try {
+        const result = bindSkin(state.meshObject, state.template, state.positions);
+        state.setRiggedGroup(result.group);
+        state.setSkeletonBones(result.bones);
+        state.setSkinned(true);
+        state.setMode('pose');
+        group = result.group;
+      } catch (err) {
+        console.error(err);
+        alert('Could not bind skeleton to the mesh: ' + (err as Error).message);
+        return;
+      }
+    }
+
     const base = state.modelName.replace(/\.(glb|gltf)$/i, '');
-    exportGlb(state.riggedGroup, `${base}-rigged.glb`);
+    exportGlb(group, `${base}-rigged.glb`);
   };
 
   return (
@@ -83,17 +105,20 @@ export default function Toolbar({ onToggleSidebar }: { onToggleSidebar: () => vo
           </button>
         )}
         {mode === 'pose' && skinned && (
-          <>
-            <button className="btn" onClick={() => useRigStore.getState().resetPose()}>
-              Reset Pose
-            </button>
-            <button className="btn btn-accent" onClick={doExport}>
-              ⬇ Export GLB
-            </button>
-          </>
+          <button className="btn" onClick={() => useRigStore.getState().resetPose()}>
+            Reset Pose
+          </button>
         )}
         <button className="btn" onClick={() => fileRef.current?.click()}>
           📂 Load Model
+        </button>
+        <button
+          className="btn btn-accent"
+          onClick={doExport}
+          disabled={!bounds}
+          title={skinned ? 'Download the rigged model' : 'Binds the skeleton automatically, then downloads'}
+        >
+          ⬇ Export GLB
         </button>
         <input ref={fileRef} type="file" accept=".glb,.gltf" hidden onChange={onFile} />
       </div>
