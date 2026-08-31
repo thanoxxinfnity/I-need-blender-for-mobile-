@@ -277,6 +277,16 @@
         row.appendChild(color);
       }
 
+      if (layer.kind === 'primitive' || layer.kind === 'import') {
+        const combine = document.createElement('input');
+        combine.type = 'checkbox';
+        combine.title = 'Select for Combine';
+        combine.checked = !!layer.combineSelected;
+        combine.addEventListener('change', () => { layer.combineSelected = combine.checked; });
+        row.appendChild(document.createTextNode('🔗'));
+        row.appendChild(combine);
+      }
+
       const edit = document.createElement('button');
       edit.textContent = '✏️ Edit';
       edit.addEventListener('click', () => selectActiveLayer(layer));
@@ -618,6 +628,25 @@
     objScaleVal.textContent = objScale.value + '%';
   });
 
+  document.getElementById('autoRigSelected').addEventListener('click', () => {
+    if (!activeLayer) { flash('Select an object first'); return; }
+    if (!isSculptable(activeLayer)) { flash('Already rigged'); return; }
+    try {
+      const skinned = autoRigObject(activeLayer.object3D, character);
+      characterGroup.remove(activeLayer.object3D);
+      disposeObject3D(activeLayer.object3D);
+      characterGroup.add(skinned);
+      activeLayer.object3D = skinned;
+      activeLayer.name = activeLayer.name.replace(/ \(rigged\)$/, '') + ' (rigged)';
+      renderLayers();
+      selectActiveLayer(activeLayer);
+      flash('Auto-rigged to the skeleton — pose it from the Bones tab');
+    } catch (err) {
+      console.error(err);
+      flash('Auto-rig failed: ' + err.message);
+    }
+  });
+
   function forEachMaterial(layer, fn) {
     layer.object3D.traverse((n) => {
       if (!n.isMesh || !n.material) return;
@@ -708,6 +737,28 @@
   dom.addEventListener('pointerdown', (e) => { if (sculptMode) { sculptDragging = true; sculptAt(e.clientX, e.clientY); } });
   dom.addEventListener('pointermove', (e) => { if (sculptMode && sculptDragging) sculptAt(e.clientX, e.clientY); });
   window.addEventListener('pointerup', () => { sculptDragging = false; });
+
+  // ---- Combine multiple pieces into one object ----
+  document.getElementById('combineBtn').addEventListener('click', () => {
+    const picked = layers.filter((l) => l.combineSelected);
+    if (picked.length < 2) { flash('Check 🔗 on at least 2 layers first'); return; }
+    try {
+      const mesh = combineLayers(picked.map((l) => l.object3D));
+      picked.forEach((l) => removeLayer(l.id));
+      characterGroup.add(mesh);
+      const layer = {
+        id: nextId(), name: 'Combined (' + picked.length + ' pieces)', kind: 'primitive', object3D: mesh,
+        removable: true, colorable: false, material: null,
+      };
+      layers.push(layer);
+      renderLayers();
+      selectActiveLayer(layer);
+      flash('Combined into one object — Auto-Rig or export it from here');
+    } catch (err) {
+      console.error(err);
+      flash('Combine failed: ' + err.message);
+    }
+  });
 
   renderLayers();
 

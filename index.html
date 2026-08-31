@@ -158,8 +158,11 @@
           </div>
         </div>
 
-        <div class="section-title">Layers</div>
+        <div class="section-title">Layers <span class="hint-inline">check the 🔗 box on multiple pieces to fuse them into one object</span></div>
         <div id="layersList"></div>
+        <div class="row-btns">
+          <button id="combineBtn">🔗 Combine Checked into One</button>
+        </div>
       </div>
 
       <div class="tab-panel" id="tab-create">
@@ -188,6 +191,9 @@
           <div class="slider-row"><label style="width:20px">Z</label><input type="range" id="objPosZ" min="-100" max="100" value="0"><span id="objPosZVal">0</span></div>
           <div class="slider-row"><label style="width:20px">↻</label><input type="range" id="objRotY" min="-180" max="180" value="0"><span id="objRotYVal">0°</span></div>
           <div class="slider-row"><label style="width:20px">⤢</label><input type="range" id="objScale" min="10" max="400" value="100"><span id="objScaleVal">100%</span></div>
+          <div class="row-btns">
+            <button id="autoRigSelected">🦴 Auto-Rig This to Skeleton</button>
+          </div>
 
           <div class="section-title">Material</div>
           <div class="row-btns">
@@ -268,6 +274,7 @@
   <script src="js/mouth.js"></script>
   <script src="js/primitives.js"></script>
   <script src="js/sculpt.js"></script>
+  <script src="js/combine.js"></script>
   <script src="js/cloth-physics.js"></script>
   <script src="js/auto-rig.js"></script>
   <script src="js/bones-viz.js"></script>

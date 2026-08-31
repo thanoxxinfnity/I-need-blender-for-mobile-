@@ -92,6 +92,13 @@ meant to be hand-animated.
     - **Attach as Rigid Prop**: parents the model to one bone as a single
       rigid unit — for a hat, a weapon, glasses, a bag, anything that
       shouldn't deform on its own.
+    - Building a character out of several separate pieces (e.g. a head,
+      torso, and limbs exported one at a time from another tool)? Import
+      each one, position it with the Create tab's sliders until they line
+      up, check the 🔗 box on each in the Layers list, and hit **Combine
+      Checked into One** — it fuses them into a single mesh (each piece
+      keeps its own material) that you can then Auto-Rig or export as one
+      object, instead of several loosely-aligned layers.
   - *Eyes*: sclera + iris + pupil, plus an eyelid that actually closes over
     the eyeball — a real geometric blink (not a texture swap), triggered
     automatically on a randomized 2-6s timer, or on demand with **Blink
@@ -169,6 +176,7 @@ meant to be hand-animated.
 - `js/mouth.js` — lips + cavity, expression presets, and a procedural talk animation
 - `js/auto-rig.js` — binds an arbitrary imported mesh onto the skeleton by nearest-bone weighting
 - `js/importer.js` — loads `.glb`/`.gltf`/`.obj`/`.stl` files, downscales oversized textures
+- `js/combine.js` — fuses several mesh layers into one object (multi-material groups preserved)
 - `js/primitives.js` — box/sphere/cylinder/cone/torus/plane mesh generators
 - `js/sculpt.js` — the push/pull vertex-displacement brush
 - `js/bones-viz.js` — the Blender-style bone gizmo overlay
