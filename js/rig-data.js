@@ -84,11 +84,12 @@
   buildLeg('L', -1);
   buildLeg('R', 1);
 
-  // ---- dynamic (physics-driven) cloth attachment points ----
+  // ---- dynamic (physics-driven) cloth/hair attachment points ----
   add('shirthem.L', 'hips', [-0.16, 0.86, 0.02], 0.02, null, true);
   add('shirthem.R', 'hips', [0.16, 0.86, 0.02], 0.02, null, true);
   add('pantscuff.L', 'lowerleg.L', [-0.10, 0.06, 0.03], 0.02, null, true);
   add('pantscuff.R', 'lowerleg.R', [0.10, 0.06, 0.03], 0.02, null, true);
+  add('hairsway', 'head', [0, -0.05, -0.06], 0.02, null, true);
 
   global.RIG_BONE_DEFS = BONES;
 

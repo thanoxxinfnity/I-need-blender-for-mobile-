@@ -522,22 +522,46 @@
     e.target.value = '';
   });
 
-  document.getElementById('autoRigBtn').addEventListener('click', () => {
+  function finishPendingImportAsSkinned(skinFn, nameSuffix, successMsg) {
     if (!pendingImport) { flash('Import a model first'); return; }
     try {
-      const skinned = autoRigObject(pendingImport.object3D, character);
+      const skinned = skinFn(pendingImport.object3D, character);
       characterGroup.remove(pendingImport.object3D);
       characterGroup.add(skinned);
       pendingImport.layer.object3D = skinned;
-      pendingImport.layer.name += ' (rigged)';
+      pendingImport.layer.name += nameSuffix;
       renderLayers();
       importControls.style.display = 'none';
       pendingImport = null;
-      flash('Auto-rigged to the skeleton — pose it from the Bones tab');
+      flash(successMsg);
     } catch (err) {
       console.error(err);
-      flash('Auto-rig failed: ' + err.message);
+      flash('Failed: ' + err.message);
     }
+  }
+
+  document.getElementById('autoRigBtn').addEventListener('click', () => {
+    finishPendingImportAsSkinned(
+      (obj, char) => autoRigObject(obj, char),
+      ' (rigged)',
+      'Auto-rigged to the skeleton — pose it from the Bones tab'
+    );
+  });
+
+  document.getElementById('autoRigClothBtn').addEventListener('click', () => {
+    finishPendingImportAsSkinned(
+      (obj, char) => autoRigObject(obj, char, { clothSway: true }),
+      ' (clothing)',
+      'Attached as clothing — the hem will sway with body motion'
+    );
+  });
+
+  document.getElementById('autoRigHairBtn').addEventListener('click', () => {
+    finishPendingImportAsSkinned(
+      autoRigAsHair,
+      ' (hair)',
+      'Attached as hair — it will sway when the head moves'
+    );
   });
 
   document.getElementById('attachBoneBtn').addEventListener('click', () => {

@@ -57,9 +57,9 @@ bend smoothly instead of splitting apart. Toggle **Bones** at the top to see
 the skeleton itself as amber diamond bone gizmos (Blender's x-ray bone
 style) drawn through the skin, plus a joint dot at every bone you can tap.
 
-A few extra bones (shirt hems, pants cuffs) exist purely for cloth physics
-— see below — and are hidden from the posable bone list since they aren't
-meant to be hand-animated.
+A few extra bones (shirt hems, pants cuffs, a head-anchored hair point)
+exist purely to drive physics — see below — and are hidden from the
+posable bone list since they aren't meant to be hand-animated.
 
 ## Using it
 
@@ -89,9 +89,17 @@ meant to be hand-animated.
       body. Scale/height sliders let you line it up with the rig first
       (do this while the rig is in T-pose, matching how the skeleton's
       rest pose is defined).
+    - **Attach as Clothing**: binds the mesh to the skeleton like Auto-Rig,
+      *and* blends extra weight from its lowest vertices onto the nearest
+      hem/cuff dangler bone — so a shirt or pants mesh you modeled
+      elsewhere gets the same real hem sway as the built-in clothing, not
+      just rigid nearest-bone deformation.
+    - **Attach as Hair**: binds the whole mesh to a dedicated head-anchored
+      physics bone, so a hairpiece you modeled elsewhere swings when the
+      head moves, the same way the built-in hair does.
     - **Attach as Rigid Prop**: parents the model to one bone as a single
-      rigid unit — for a hat, a weapon, glasses, a bag, anything that
-      shouldn't deform on its own.
+      rigid unit, no physics — for a hat, a weapon, glasses, a bag,
+      anything that shouldn't deform or sway on its own.
     - Building a character out of several separate pieces (e.g. a head,
       torso, and limbs exported one at a time from another tool)? Import
       each one, position it with the Create tab's sliders until they line
@@ -174,7 +182,7 @@ meant to be hand-animated.
 - `js/hair.js` — per-strand hair generator + pendulum-spring physics
 - `js/eyes.js` — sclera/iris/pupil + eyelid blink simulation
 - `js/mouth.js` — lips + cavity, expression presets, and a procedural talk animation
-- `js/auto-rig.js` — binds an arbitrary imported mesh onto the skeleton by nearest-bone weighting
+- `js/auto-rig.js` — binds an arbitrary imported mesh onto the skeleton by nearest-bone weighting, with clothing (hem-sway) and hair (head-sway) variants that hook into the same physics as the built-in versions
 - `js/importer.js` — loads `.glb`/`.gltf`/`.obj`/`.stl` files, downscales oversized textures
 - `js/combine.js` — fuses several mesh layers into one object (multi-material groups preserved)
 - `js/primitives.js` — box/sphere/cylinder/cone/torus/plane mesh generators

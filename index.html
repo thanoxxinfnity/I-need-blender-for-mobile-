@@ -147,9 +147,18 @@
           <div class="row-btns">
             <button id="autoRigBtn">🦴 Auto-Rig to Skeleton</button>
           </div>
-          <p class="hint-inline block">Auto-rig binds the whole imported mesh to this skeleton by nearest-bone
-            weighting — use it for a full character. For a single prop (hat,
-            weapon, bag) attach it to one bone instead:</p>
+          <p class="hint-inline block">Auto-rig binds the whole imported mesh onto this skeleton by
+            nearest-bone weighting — use it for a full character body.
+            For your own clothing or hair mesh, use the matching button
+            below instead: both bind to the skeleton the same way, but
+            also plug into the same physics that makes the built-in
+            clothing/hair sway for real.</p>
+          <div class="row-btns">
+            <button id="autoRigClothBtn">👕 Attach as Clothing (real hem sway)</button>
+            <button id="autoRigHairBtn">💇 Attach as Hair (real head sway)</button>
+          </div>
+          <p class="hint-inline block">For a single rigid prop (hat, weapon, bag) that shouldn't deform
+            at all, attach it to one bone instead:</p>
           <div class="slider-row">
             <label style="width:56px">Attach</label><select id="attachBone"></select>
           </div>
