@@ -205,6 +205,9 @@
 
   document.getElementById('togglePanel').addEventListener('click', () => {
     document.getElementById('panel').classList.toggle('collapsed');
+    // the panel's height animates (CSS transition), so the viewport only
+    // reaches its final size after it finishes — resize once it does.
+    setTimeout(resize, 220);
   });
 
   document.getElementById('toggleJoints').addEventListener('click', (e) => {
