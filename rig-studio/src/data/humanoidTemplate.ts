@@ -13,6 +13,7 @@ interface RawBone {
   parent: string | null;
   pos: [number, number, number];
   group: BoneDef['group'];
+  influence?: number;
 }
 
 const side = (s: 'Left' | 'Right', x: number) => (s === 'Left' ? x : -x);
@@ -94,6 +95,12 @@ const RAW: RawBone[] = [
   { name: 'Neck', parent: 'Spine2', pos: [0, 0.82, 0], group: 'head' },
   { name: 'Head', parent: 'Neck', pos: [0, 0.87, 0], group: 'head' },
   { name: 'HeadTop', parent: 'Head', pos: [0, 1.0, 0], group: 'head' },
+  // Face: jaw opens the mouth, eyes drive look-at. Their influence is capped so
+  // they deform only their own area instead of dragging the whole head.
+  { name: 'Jaw', parent: 'Head', pos: [0, 0.9, 0.02], group: 'face', influence: 0.06 },
+  { name: 'JawEnd', parent: 'Jaw', pos: [0, 0.878, 0.075], group: 'face', influence: 0.06 },
+  { name: 'LeftEye', parent: 'Head', pos: [0.022, 0.925, 0.07], group: 'face', influence: 0.018 },
+  { name: 'RightEye', parent: 'Head', pos: [-0.022, 0.925, 0.07], group: 'face', influence: 0.018 },
   ...armAndHand('Left'),
   ...armAndHand('Right'),
   ...legAndFoot('Left'),
@@ -106,11 +113,13 @@ export const HUMANOID_TEMPLATE: BoneDef[] = RAW.map((b) => ({
   parentId: b.parent,
   pos: b.pos,
   group: b.group,
+  influence: b.influence,
 }));
 
 export const BONE_GROUP_COLORS: Record<BoneDef['group'], string> = {
   spine: '#4fc3f7',
   head: '#ba68c8',
+  face: '#f06292',
   arm: '#ffb74d',
   hand: '#ff8a65',
   finger: '#ffd54f',

@@ -17,6 +17,8 @@ interface Segment {
   bx: number;
   by: number;
   bz: number;
+  /** Squared distance beyond which this bone has no influence (Infinity = none). */
+  maxDistSq: number;
 }
 
 function buildBones(template: BoneDef[], positions: Record<string, Vec3>) {
@@ -48,7 +50,11 @@ function buildBones(template: BoneDef[], positions: Record<string, Vec3>) {
   return { root, bones };
 }
 
-function buildSegments(template: BoneDef[], positions: Record<string, Vec3>): Segment[] {
+function buildSegments(
+  template: BoneDef[],
+  positions: Record<string, Vec3>,
+  modelHeight: number,
+): Segment[] {
   const children: Record<string, string[]> = {};
   for (const def of template) {
     if (def.parentId) (children[def.parentId] ??= []).push(def.id);
@@ -56,15 +62,26 @@ function buildSegments(template: BoneDef[], positions: Record<string, Vec3>): Se
   const segments: Segment[] = [];
   for (const def of template) {
     const a = positions[def.id] ?? def.pos;
+    const reach = def.influence ? (def.influence * modelHeight) ** 2 : Infinity;
     const kids = children[def.id];
     if (kids && kids.length) {
       for (const childId of kids) {
         const b = positions[childId] ?? def.pos;
-        segments.push({ boneId: def.id, ax: a[0], ay: a[1], az: a[2], bx: b[0], by: b[1], bz: b[2] });
+        segments.push({
+          boneId: def.id,
+          ax: a[0], ay: a[1], az: a[2],
+          bx: b[0], by: b[1], bz: b[2],
+          maxDistSq: reach,
+        });
       }
     } else {
       // Leaf bone (fingertip, head top, toe end): small self-influence point.
-      segments.push({ boneId: def.id, ax: a[0], ay: a[1], az: a[2], bx: a[0], by: a[1], bz: a[2] });
+      segments.push({
+        boneId: def.id,
+        ax: a[0], ay: a[1], az: a[2],
+        bx: a[0], by: a[1], bz: a[2],
+        maxDistSq: reach,
+      });
     }
   }
   return segments;
@@ -95,36 +112,46 @@ function computeSkinAttributes(geometry: THREE.BufferGeometry, segments: Segment
 
   const topIdx = new Int32Array(MAX_INFLUENCES);
   const topDist = new Float64Array(MAX_INFLUENCES);
+  const topScale = new Float64Array(MAX_INFLUENCES);
 
   for (let i = 0; i < count; i++) {
     const px = posAttr.getX(i), py = posAttr.getY(i), pz = posAttr.getZ(i);
     topDist.fill(Infinity);
     topIdx.fill(0);
+    topScale.fill(1);
 
     for (let s = 0; s < segments.length; s++) {
       const seg = segments[s];
       const d = sqDistToSegment(px, py, pz, seg.ax, seg.ay, seg.az, seg.bx, seg.by, seg.bz);
+      if (d > seg.maxDistSq) continue;
+      // Capped bones fade out towards their limit so an eye bone never grabs
+      // the cheek next to it with full strength.
+      const falloff = seg.maxDistSq === Infinity ? 1 : (1 - d / seg.maxDistSq) ** 2;
       if (d < topDist[MAX_INFLUENCES - 1]) {
         let pos = MAX_INFLUENCES - 1;
         while (pos > 0 && topDist[pos - 1] > d) {
           topDist[pos] = topDist[pos - 1];
           topIdx[pos] = topIdx[pos - 1];
+          topScale[pos] = topScale[pos - 1];
           pos--;
         }
         topDist[pos] = d;
         topIdx[pos] = boneIndex[seg.boneId];
+        topScale[pos] = falloff;
       }
     }
 
     let sum = 0;
     const w = new Float64Array(MAX_INFLUENCES);
     for (let k = 0; k < MAX_INFLUENCES; k++) {
-      w[k] = 1 / (topDist[k] + 1e-6);
+      w[k] = topScale[k] / (topDist[k] + 1e-6);
       sum += w[k];
     }
     for (let k = 0; k < MAX_INFLUENCES; k++) {
       skinIndex[i * MAX_INFLUENCES + k] = topIdx[k];
-      skinWeight[i * MAX_INFLUENCES + k] = sum > 0 ? w[k] / sum : 0;
+      // A vertex with no weights at all would collapse to the origin, so pin
+      // anything unreachable to the root bone.
+      skinWeight[i * MAX_INFLUENCES + k] = sum > 0 ? w[k] / sum : k === 0 ? 1 : 0;
     }
   }
 
@@ -140,7 +167,16 @@ function computeSkinAttributes(geometry: THREE.BufferGeometry, segments: Segment
  */
 export function bindSkin(sourceRoot: THREE.Object3D, template: BoneDef[], positions: Record<string, Vec3>): BindResult {
   const { root, bones } = buildBones(template, positions);
-  const segments = buildSegments(template, positions);
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const def of template) {
+    const p = positions[def.id];
+    if (!p) continue;
+    minY = Math.min(minY, p[1]);
+    maxY = Math.max(maxY, p[1]);
+  }
+  const modelHeight = Number.isFinite(maxY - minY) && maxY > minY ? maxY - minY : 1;
+  const segments = buildSegments(template, positions, modelHeight);
   const boneArray = template.map((d) => bones[d.id]);
   const boneIndex: Record<string, number> = {};
   template.forEach((d, i) => (boneIndex[d.id] = i));
