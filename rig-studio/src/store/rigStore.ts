@@ -21,6 +21,9 @@ interface RigState {
   riggedGroup: THREE.Group | null;
   poseRotations: Record<string, Vec3>;
   meshObject: THREE.Object3D | null;
+  lipSync: boolean;
+  autoBlink: boolean;
+  eyeLook: boolean;
 
   loadModel: (url: string, name: string) => void;
   setBounds: (bounds: MeshBounds) => void;
@@ -36,6 +39,9 @@ interface RigState {
   setRiggedGroup: (group: THREE.Group | null) => void;
   setPoseRotation: (id: string, rot: Vec3) => void;
   resetPose: () => void;
+  setLipSync: (v: boolean) => void;
+  setAutoBlink: (v: boolean) => void;
+  setEyeLook: (v: boolean) => void;
 }
 
 export const useRigStore = create<RigState>((set, get) => ({
@@ -54,6 +60,9 @@ export const useRigStore = create<RigState>((set, get) => ({
   riggedGroup: null,
   poseRotations: {},
   meshObject: null,
+  lipSync: false,
+  autoBlink: true,
+  eyeLook: false,
 
   loadModel: (url, name) =>
     set((s) => ({
@@ -67,6 +76,7 @@ export const useRigStore = create<RigState>((set, get) => ({
       mode: 'view',
       poseRotations: {},
       bounds: null,
+      lipSync: false,
     })),
 
   setBounds: (bounds) => set({ bounds }),
@@ -113,4 +123,8 @@ export const useRigStore = create<RigState>((set, get) => ({
     }
     set({ poseRotations: {} });
   },
+
+  setLipSync: (v) => set({ lipSync: v }),
+  setAutoBlink: (v) => set({ autoBlink: v }),
+  setEyeLook: (v) => set({ eyeLook: v }),
 }));

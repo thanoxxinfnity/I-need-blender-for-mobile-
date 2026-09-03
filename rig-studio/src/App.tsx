@@ -3,6 +3,7 @@ import Toolbar from './components/Toolbar';
 import Viewer from './components/Viewer';
 import BoneTree from './components/BoneTree';
 import Inspector from './components/Inspector';
+import FacePanel from './components/FacePanel';
 
 export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -18,6 +19,7 @@ export default function App() {
           <div className="sidebar-scroll">
             <BoneTree />
             <Inspector />
+            <FacePanel />
           </div>
           <button className="icon-btn mobile-only sidebar-close" onClick={() => setSidebarOpen(false)}>
             Close ✕

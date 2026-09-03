@@ -5,6 +5,7 @@ import { useRigStore } from '../store/rigStore';
 import ModelLoader from './ModelLoader';
 import Skeleton3D from './Skeleton3D';
 import PosedSkeleton from './PosedSkeleton';
+import FaceDriver from './FaceDriver';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 
 function CameraRig() {
@@ -84,6 +85,7 @@ export default function Viewer() {
         {skinned && riggedGroup && <primitive object={riggedGroup} />}
         {mode === 'edit' && !skinned && <Skeleton3D />}
         {mode === 'pose' && skinned && <PosedSkeleton />}
+        {skinned && <FaceDriver />}
       </Suspense>
       {!modelUrl && (
         <Html center>

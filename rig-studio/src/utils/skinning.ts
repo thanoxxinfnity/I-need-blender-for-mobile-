@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { BoneDef, Vec3 } from '../types';
 import { bakeMeshToWorld } from './geometryBake';
+import { computeGeodesicWeights, MAX_INFLUENCES, type WeightSegment } from './geodesicWeights';
 
 export interface BindResult {
   group: THREE.Group;
@@ -9,17 +10,7 @@ export interface BindResult {
   skeleton: THREE.Skeleton;
 }
 
-interface Segment {
-  boneId: string;
-  ax: number;
-  ay: number;
-  az: number;
-  bx: number;
-  by: number;
-  bz: number;
-  /** Squared distance beyond which this bone has no influence (Infinity = none). */
-  maxDistSq: number;
-}
+type Segment = WeightSegment;
 
 function buildBones(template: BoneDef[], positions: Record<string, Vec3>) {
   const bones: Record<string, THREE.Bone> = {};
@@ -64,14 +55,20 @@ function buildSegments(
     const a = positions[def.id] ?? def.pos;
     const reach = def.influence ? (def.influence * modelHeight) ** 2 : Infinity;
     const kids = children[def.id];
+    const spreadOf = (len: number) =>
+      def.influence
+        ? def.influence * modelHeight
+        : Math.min(len * 3 + modelHeight * 0.06, modelHeight * 0.4);
     if (kids && kids.length) {
       for (const childId of kids) {
         const b = positions[childId] ?? def.pos;
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
         segments.push({
           boneId: def.id,
           ax: a[0], ay: a[1], az: a[2],
           bx: b[0], by: b[1], bz: b[2],
           maxDistSq: reach,
+          spread: spreadOf(len),
         });
       }
     } else {
@@ -81,6 +78,7 @@ function buildSegments(
         ax: a[0], ay: a[1], az: a[2],
         bx: a[0], by: a[1], bz: a[2],
         maxDistSq: reach,
+        spread: spreadOf(0),
       });
     }
   }
@@ -102,9 +100,22 @@ function sqDistToSegment(
   return dx * dx + dy * dy + dz * dz;
 }
 
-const MAX_INFLUENCES = 4;
+function computeSkinAttributes(
+  geometry: THREE.BufferGeometry,
+  segments: Segment[],
+  boneIndex: Record<string, number>,
+  modelHeight: number,
+) {
+  // Preferred path: distance measured along the mesh surface, so influence can
+  // only reach parts the model is actually connected to.
+  const geodesic = computeGeodesicWeights(geometry, segments, boneIndex, modelHeight);
+  if (geodesic) {
+    geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(geodesic.skinIndex, MAX_INFLUENCES));
+    geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(geodesic.skinWeight, MAX_INFLUENCES));
+    return;
+  }
 
-function computeSkinAttributes(geometry: THREE.BufferGeometry, segments: Segment[], boneIndex: Record<string, number>) {
+  // Fallback for geometry with no usable triangles (point clouds, stray props).
   const posAttr = geometry.attributes.position as THREE.BufferAttribute;
   const count = posAttr.count;
   const skinIndex = new Uint16Array(count * MAX_INFLUENCES);
@@ -194,11 +205,16 @@ export function bindSkin(sourceRoot: THREE.Object3D, template: BoneDef[], positi
     // Bake the mesh exactly as rendered — for a model that already has a
     // skeleton that means applying it, not just the node transform.
     const geometry = bakeMeshToWorld(mesh);
-    computeSkinAttributes(geometry, segments, boneIndex);
+    computeSkinAttributes(geometry, segments, boneIndex, modelHeight);
 
     const material = mesh.material;
     const skinnedMesh = new THREE.SkinnedMesh(geometry, material as THREE.Material | THREE.Material[]);
     skinnedMesh.name = mesh.name || 'mesh';
+    // Carry expression/viseme targets across so lip sync and blinks survive.
+    if (mesh.morphTargetDictionary) {
+      skinnedMesh.morphTargetDictionary = { ...mesh.morphTargetDictionary };
+      skinnedMesh.morphTargetInfluences = (mesh.morphTargetInfluences ?? []).slice();
+    }
     skinnedMesh.castShadow = true;
     skinnedMesh.receiveShadow = true;
     skinnedMesh.bind(skeleton);

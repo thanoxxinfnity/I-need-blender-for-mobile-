@@ -109,6 +109,13 @@ export function bakeMeshToWorld(mesh: THREE.Mesh): THREE.BufferGeometry {
   const src = mesh.geometry;
   const pos = geometry.attributes.position as THREE.BufferAttribute;
   const normal = geometry.attributes.normal as THREE.BufferAttribute | undefined;
+  // Morph targets (visemes, blinks, expressions) are deltas, so they need the
+  // same rotation/scale as the positions or they'd point the wrong way.
+  const morphPos = (geometry.morphAttributes.position ?? []) as THREE.BufferAttribute[];
+  const srcMorphPos = (src.morphAttributes.position ?? []) as THREE.BufferAttribute[];
+  const morphNormal = (geometry.morphAttributes.normal ?? []) as THREE.BufferAttribute[];
+  const srcMorphNormal = (src.morphAttributes.normal ?? []) as THREE.BufferAttribute[];
+  const _linear = new THREE.Matrix3();
 
   for (let i = 0; i < pos.count; i++) {
     if (!vertexMatrix(mesh as THREE.SkinnedMesh, i, _vertexMatrix)) {
@@ -127,10 +134,24 @@ export function bakeMeshToWorld(mesh: THREE.Mesh): THREE.BufferGeometry {
       _vec.applyMatrix3(_normalMatrix).normalize();
       normal.setXYZ(i, _vec.x, _vec.y, _vec.z);
     }
+
+    if (morphPos.length || morphNormal.length) {
+      _linear.setFromMatrix4(_worldMatrix);
+      for (let m = 0; m < morphPos.length; m++) {
+        _vec.fromBufferAttribute(srcMorphPos[m], i).applyMatrix3(_linear);
+        morphPos[m].setXYZ(i, _vec.x, _vec.y, _vec.z);
+      }
+      for (let m = 0; m < morphNormal.length; m++) {
+        _vec.fromBufferAttribute(srcMorphNormal[m], i).applyMatrix3(_linear);
+        morphNormal[m].setXYZ(i, _vec.x, _vec.y, _vec.z);
+      }
+    }
   }
 
   pos.needsUpdate = true;
   if (normal) normal.needsUpdate = true;
+  for (const a of morphPos) a.needsUpdate = true;
+  for (const a of morphNormal) a.needsUpdate = true;
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   return geometry;
